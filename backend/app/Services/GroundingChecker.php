@@ -64,6 +64,41 @@ class GroundingChecker
         'required' => ['statements'],
     ];
 
+
+
+
+
+
+       private const OPTIONS_PROMPT = 'أنت مدقق صارم. ستُعطى "النص المصدري" وسؤالاً وأربعة خيارات مرقمة من 0 إلى 3. '
+        . 'لكل خيار اكتب أولاً "reason": قارن معنى الخيار بما يثبته النص المصدري عن السؤال. '
+        . 'ثم حدّد "correct_per_source": true إذا كان معنى الخيار يطابق ما يثبته النص، حتى لو اختلفت صياغته '
+        . 'أو استخدم كلمات مرادفة (مثل "عند أول تحميل" و"بعد أول رسم" تعنيان الشيء نفسه). '
+        . 'وإذا طابق خياران أو أكثر ما يثبته النص في المعنى فاجعلها كلها true. '
+        . 'واجعل القيمة false إذا خالف الخيار النص أو لم يذكره. '
+        . 'لا تستعمل معلوماتك الخارجية.';
+
+    private const OPTIONS_SCHEMA = [
+        'type' => 'object',
+        'properties' => [
+            'options' => [
+                'type' => 'array',
+                'items' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'index' => ['type' => 'integer'],
+                        'reason' => ['type' => 'string'],
+                        'correct_per_source' => ['type' => 'boolean'],
+                    ],
+                    'required' => ['index', 'reason', 'correct_per_source'],
+                ],
+            ],
+        ],
+        'required' => ['options'],
+    ];
+
+
+
+
     public function __construct(private LlmClient $llm)
     {
     }
@@ -133,6 +168,59 @@ class GroundingChecker
 
         return $conflicts;
     }
+
+
+
+    /**
+     * يحدد أي الخيارات يثبتها النص المصدري كإجابة صحيحة للسؤال
+     *
+     * @param  list<string>  $options
+     * @return array<int, bool>
+     */
+    public function correctOptions(string $source, string $question, array $options): array
+    {
+        $numbered = [];
+
+        foreach ($options as $i => $option) {
+            $numbered[] = "{$i}: {$option}";
+        }
+
+        $raw = $this->llm->chat(
+            self::OPTIONS_PROMPT,
+            "النص المصدري:\n{$source}\n\nالسؤال: {$question}\n\nالخيارات:\n" . implode("\n", $numbered),
+            self::OPTIONS_SCHEMA,
+            config('llm.verifier_model'),
+            0.0,
+        );
+
+        $data = json_decode($raw, true);
+
+        if (! is_array($data) || ! is_array($data['options'] ?? null)) {
+            throw new RuntimeException('The model returned an invalid options check.');
+        }
+
+        $flags = [];
+
+        foreach ($data['options'] as $item) {
+            if (is_array($item)
+                && is_int($item['index'] ?? null)
+                && is_bool($item['correct_per_source'] ?? null)) {
+                $flags[$item['index']] = $item['correct_per_source'];
+            }
+        }
+
+        // أي خيار لم يحكم عليه المدقق نعامله على أنه غير صحيح (فيُرفض السؤال احتياطاً)
+        $result = [];
+
+        foreach (array_keys($options) as $i) {
+            $result[$i] = $flags[$i] ?? false;
+        }
+
+        return $result;
+    }
+
+
+
 
     /**
      * أسوأ حالة بين كل الادعاءات تحدد الحكم النهائي

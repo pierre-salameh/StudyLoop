@@ -39,4 +39,52 @@ export interface Concept {
 
 export interface LectureDetail extends Lecture {
   concepts: Concept[]
+  quiz_status: string | null
+  questions_count: number
+}
+
+export interface QuizQuestion {
+  id: number
+  concept_id: number
+  type: 'mcq' | 'tf'
+  prompt: string
+  options: string[] | null
+  concept: { id: number; title: string }
+}
+
+export interface Attempt {
+  id: number
+  lecture_id: number
+  completed: boolean
+  questions: QuizQuestion[]
+  answered_ids: number[]
+}
+
+export interface AnswerResult {
+  is_correct: boolean
+  correct_answer: number | boolean
+  evidence: string
+  completed: boolean
+}
+
+export interface AttemptSummary extends Attempt {
+  score: { correct: number; total: number }
+  answers: {
+    question_id: number
+    response: number | boolean
+    is_correct: boolean
+    correct_answer: number | boolean
+    evidence: string
+  }[]
+}
+
+export interface Mastery {
+  lecture_id: number
+  overall: number | null
+  concepts: {
+    concept_id: number
+    title: string
+    answered: number
+    mastery: number | null
+  }[]
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import type { LectureDetail } from '../lib/types'
 import ConceptCard from '../components/ConceptCard'
+import QuizPanel from '../components/QuizPanel'
 
 export default function LecturePage() {
   const { lectureId } = useParams()
@@ -29,8 +30,10 @@ export default function LecturePage() {
     load()
   }, [load])
 
-  // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح
+   // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح أو بناء الاختبار
   const status = lecture?.status
+  const quizBuilding =
+    lecture?.quiz_status === 'pending' || lecture?.quiz_status === 'processing'
   const explaining =
     lecture?.concepts.some((c) =>
       c.explanations.some(
@@ -39,11 +42,13 @@ export default function LecturePage() {
     ) ?? false
 
   useEffect(() => {
-    if (status !== 'pending' && status !== 'processing' && !explaining) return
+    if (status !== 'pending' && status !== 'processing' && !explaining && !quizBuilding) {
+      return
+    }
 
     const timer = setInterval(load, 5000)
     return () => clearInterval(timer)
-  }, [status, explaining, load])
+  }, [status, explaining, quizBuilding, load])
 
   const requestExplanation = async (conceptId: number, style: string) => {
     try {
@@ -142,6 +147,7 @@ export default function LecturePage() {
 
         {lecture.status === 'ready' && (
           <>
+            <QuizPanel lecture={lecture} onChange={load} />
             <p className="text-sm text-slate-600">
               استُخرجت هذه المفاهيم بالذكاء الاصطناعي. مع كل مفهوم اقتباس حرفي
               من محاضرتك لتتحقق منه بنفسك.

@@ -7,6 +7,7 @@ use App\Models\Lecture;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Jobs\ExtractLectureConcepts;
+use App\Jobs\GenerateLectureQuiz;
 
 class LectureController extends Controller
 {
@@ -37,7 +38,7 @@ class LectureController extends Controller
 
      public function show(Request $request, int $lecture): Lecture
     {
-                return $this->ownedLecture($request, $lecture)->load('concepts.explanations');
+        return $this->ownedLecture($request, $lecture)->load('concepts.explanations')->loadCount('questions');
     }
 
     public function update(Request $request, int $lecture): Lecture
@@ -81,6 +82,32 @@ class LectureController extends Controller
         ExtractLectureConcepts::dispatch($model->id);
 
         return response()->json($model);
+    }
+
+
+
+        public function buildQuiz(Request $request, int $lecture): JsonResponse
+    {
+        $model = $this->ownedLecture($request, $lecture);
+
+        if ($model->status !== 'ready') {
+            return response()->json(['message' => 'المحاضرة لم يكتمل تحليلها بعد.'], 409);
+        }
+
+        // لا نكرر العمل إن كان البناء جارياً (ما لم يمض عليه وقت طويل جداً)
+        $busy = in_array($model->quiz_status, ['pending', 'processing'], true)
+            && $model->updated_at->gt(now()->subHours(6));
+
+        if ($busy) {
+            return response()->json($model->loadCount('questions'));
+        }
+
+        $model->quiz_status = 'pending';
+        $model->save();
+
+        GenerateLectureQuiz::dispatch($model->id);
+
+        return response()->json($model->loadCount('questions'), 202);
     }
 
     private function ownedCourse(Request $request, int $id): Course

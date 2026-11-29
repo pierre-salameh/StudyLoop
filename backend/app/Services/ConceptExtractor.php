@@ -104,6 +104,7 @@ class ConceptExtractor
             }
 
             $lecture->status = count($valid) > 0 ? 'ready' : 'failed';
+            $lecture->quiz_status = null;
             $lecture->save();
         });
 

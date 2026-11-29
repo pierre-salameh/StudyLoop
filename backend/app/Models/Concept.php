@@ -20,4 +20,10 @@ class Concept extends Model
 {
     return $this->hasMany(Explanation::class);
 }
+
+
+public function questions(): HasMany
+{
+    return $this->hasMany(Question::class);
+}
 }

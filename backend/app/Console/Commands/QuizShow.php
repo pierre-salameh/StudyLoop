@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Lecture;
+use Illuminate\Console\Command;
+
+class QuizShow extends Command
+{
+    protected $signature = 'quiz:show {lecture : Lecture id}';
+
+    protected $description = 'Print the question bank of a lecture (with answers) for review';
+
+    public function handle(): int
+    {
+        $lecture = Lecture::with('concepts.questions')->find($this->argument('lecture'));
+
+        if (! $lecture) {
+            $this->error('Lecture not found.');
+
+            return self::FAILURE;
+        }
+
+        $this->info("المحاضرة: {$lecture->title} | حالة الاختبار: " . ($lecture->quiz_status ?? 'لم يُبنَ'));
+
+        $total = 0;
+
+        foreach ($lecture->concepts as $concept) {
+            $this->newLine();
+            $this->info("{$concept->position}. {$concept->title}");
+
+            if ($concept->questions->isEmpty()) {
+                $this->line('   لا توجد أسئلة');
+
+                continue;
+            }
+
+            foreach ($concept->questions as $question) {
+                $total++;
+                $this->line("   [{$question->type}] {$question->prompt}");
+
+                if ($question->type === 'mcq') {
+                    foreach ($question->options as $i => $option) {
+                        $mark = $i === $question->answer ? '[✓]' : '[ ]';
+                        $this->line("       {$mark} {$option}");
+                    }
+                } else {
+                    $this->line('       الإجابة: ' . ($question->answer ? 'صح' : 'خطأ'));
+                }
+
+                $this->line('       الدليل: ' . $question->evidence);
+            }
+        }
+
+        $this->newLine();
+        $this->info("إجمالي الأسئلة: {$total}");
+
+        return self::SUCCESS;
+    }
+}
