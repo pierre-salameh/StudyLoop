@@ -6,29 +6,50 @@ use App\Models\AttemptAnswer;
 use App\Models\Lecture;
 use App\Models\Question;
 use App\Models\QuizAttempt;
-use App\Services\MasteryCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\ReviewPlanner;
 
 class QuizController extends Controller
 {
-    public function start(Request $request, int $lecture): JsonResponse
+    public function start(Request $request, ReviewPlanner $planner, int $lecture): JsonResponse
     {
+        $data = $request->validate(['mode' => ['sometimes', 'in:full,review']]);
+        $mode = $data['mode'] ?? 'full';
+
         $model = $this->ownedLecture($request, $lecture);
+        $userId = $request->user()->id;
 
-        $ids = $model->questions()
-            ->where('questions.reports_count', 0)
-            ->pluck('questions.id')
-            ->shuffle()
-            ->values()
-            ->all();
+        if ($mode === 'review') {
+            $ids = $planner->plan($model, $userId);
 
-        if ($ids === []) {
-            return response()->json(['message' => 'لا توجد أسئلة جاهزة لهذه المحاضرة بعد.'], 409);
+            if ($ids === []) {
+                $next = collect($planner->analyze($model, $userId))
+                    ->pluck('next_review_at')
+                    ->filter()
+                    ->sort()
+                    ->first();
+
+                return response()->json([
+                    'message' => 'لا شيء يحتاج مراجعة الآن. أحسنت!',
+                    'next_review_at' => $next?->toIso8601String(),
+                ], 409);
+            }
+        } else {
+            $ids = $model->questions()
+                ->where('questions.reports_count', 0)
+                ->pluck('questions.id')
+                ->shuffle()
+                ->values()
+                ->all();
+
+            if ($ids === []) {
+                return response()->json(['message' => 'لا توجد أسئلة جاهزة لهذه المحاضرة بعد.'], 409);
+            }
         }
 
         $attempt = QuizAttempt::create([
-            'user_id' => $request->user()->id,
+            'user_id' => $userId,
             'lecture_id' => $model->id,
             'question_ids' => $ids,
         ]);
@@ -118,39 +139,28 @@ class QuizController extends Controller
         ]);
     }
 
-    public function mastery(Request $request, int $lecture): JsonResponse
+      public function mastery(Request $request, ReviewPlanner $planner, int $lecture): JsonResponse
     {
-        $model = $this->ownedLecture($request, $lecture)->load('concepts');
+        $model = $this->ownedLecture($request, $lecture);
 
-        $answers = AttemptAnswer::query()
-            ->whereHas('attempt', fn ($q) => $q
-                ->where('user_id', $request->user()->id)
-                ->where('lecture_id', $model->id))
-            ->whereHas('question', fn ($q) => $q->where('reports_count', 0))
-            ->with('question:id,concept_id')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get()
-            ->groupBy(fn (AttemptAnswer $a) => $a->question->concept_id);
-
-        $concepts = $model->concepts->map(function ($concept) use ($answers) {
-            $results = ($answers[$concept->id] ?? collect())
-                ->map(fn (AttemptAnswer $a) => (bool) $a->is_correct)
-                ->all();
-
-            return [
-                'concept_id' => $concept->id,
-                'title' => $concept->title,
-                'answered' => count($results),
-                'mastery' => MasteryCalculator::score($results),
-            ];
-        })->values();
+        $concepts = collect($planner->analyze($model, $request->user()->id))
+            ->map(fn (array $row) => [
+                'concept_id' => $row['concept']->id,
+                'title' => $row['concept']->title,
+                'answered' => $row['answered'],
+                'mastery' => $row['mastery'],
+                'due' => $row['due'],
+                'next_review_at' => $row['next_review_at']?->toIso8601String(),
+            ])
+            ->values();
 
         $scored = $concepts->pluck('mastery')->filter(fn ($m) => $m !== null);
 
         return response()->json([
             'lecture_id' => $model->id,
             'overall' => $scored->isEmpty() ? null : round($scored->avg(), 1),
+            'due_count' => $concepts->where('due', true)->count(),
+            'next_review_at' => $concepts->where('due', false)->pluck('next_review_at')->filter()->sort()->first(),
             'concepts' => $concepts,
         ]);
     }

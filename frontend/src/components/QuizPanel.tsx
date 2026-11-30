@@ -20,6 +20,7 @@ export default function QuizPanel({ lecture, onChange }: Props) {
   const building =
     lecture.quiz_status === 'pending' || lecture.quiz_status === 'processing'
   const hasQuestions = lecture.questions_count > 0
+  const hasHistory = mastery?.concepts.some((c) => c.answered > 0) ?? false
 
   useEffect(() => {
     if (!hasQuestions) return
@@ -46,12 +47,13 @@ export default function QuizPanel({ lecture, onChange }: Props) {
     }
   }
 
-  const start = async () => {
+  const start = async (mode: 'full' | 'review') => {
     setBusy(true)
     setError('')
     try {
       const attempt = await api<Attempt>(`/lectures/${lecture.id}/attempts`, {
         method: 'POST',
+        body: JSON.stringify({ mode }),
       })
       navigate(`/attempts/${attempt.id}`)
     } catch (err) {
@@ -98,22 +100,43 @@ export default function QuizPanel({ lecture, onChange }: Props) {
       )}
 
       {hasQuestions && (
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={start}
-            disabled={busy}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
-          >
-            ابدأ اختباراً ({lecture.questions_count} سؤالاً)
-          </button>
-          {!building && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-3">
+            {hasHistory && mastery && mastery.due_count > 0 && (
+              <button
+                onClick={() => start('review')}
+                disabled={busy}
+                className="rounded-lg bg-amber-600 px-4 py-2 text-white disabled:opacity-60"
+              >
+                راجع نقاط ضعفك ({mastery.due_count} مفاهيم)
+              </button>
+            )}
+
             <button
-              onClick={build}
+              onClick={() => start('full')}
               disabled={busy}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-60"
+              className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
             >
-              أعدّ أسئلة للمفاهيم الناقصة
+              اختبار شامل ({lecture.questions_count} سؤالاً)
             </button>
+
+            {!building && (
+              <button
+                onClick={build}
+                disabled={busy}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-60"
+              >
+                أعدّ أسئلة للمفاهيم الناقصة
+              </button>
+            )}
+          </div>
+
+          {hasHistory && mastery && mastery.due_count === 0 && (
+            <p className="text-sm text-green-700">
+              لا شيء يحتاج مراجعة الآن.
+              {mastery.next_review_at &&
+                ` موعد المراجعة القادم: ${new Date(mastery.next_review_at).toLocaleString('ar')}`}
+            </p>
           )}
         </div>
       )}
@@ -131,9 +154,18 @@ export default function QuizPanel({ lecture, onChange }: Props) {
             {mastery.concepts.map((c) => (
               <li key={c.concept_id} className="text-sm">
                 <div className="mb-1 flex justify-between gap-3">
-                  <span dir="auto">{c.title}</span>
+                  <span dir="auto">
+                    {c.title}
+                    {c.due && c.answered > 0 && (
+                      <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+                        تحتاج مراجعة
+                      </span>
+                    )}
+                  </span>
                   <span className="shrink-0 text-slate-500">
-                    {c.mastery === null ? 'لم يُختبر بعد' : `${c.mastery}%`}
+                    {c.mastery === null
+                      ? 'لم يُختبر بعد'
+                      : `${c.mastery}% (${c.answered} إجابة)`}
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-slate-100">

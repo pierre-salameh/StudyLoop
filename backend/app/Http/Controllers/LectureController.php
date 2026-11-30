@@ -38,7 +38,9 @@ class LectureController extends Controller
 
      public function show(Request $request, int $lecture): Lecture
     {
-        return $this->ownedLecture($request, $lecture)->load('concepts.explanations')->loadCount('questions');
+        return $this->ownedLecture($request, $lecture)
+        ->load('concepts.explanations')
+        ->loadCount(['questions' => fn ($q) => $q->where('questions.reports_count', 0)]);
     }
 
     public function update(Request $request, int $lecture): Lecture

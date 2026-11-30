@@ -81,10 +81,14 @@ export interface AttemptSummary extends Attempt {
 export interface Mastery {
   lecture_id: number
   overall: number | null
+  due_count: number
+  next_review_at: string | null
   concepts: {
     concept_id: number
     title: string
     answered: number
     mastery: number | null
+    due: boolean
+    next_review_at: string | null
   }[]
 }

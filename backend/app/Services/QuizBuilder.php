@@ -31,7 +31,7 @@ class QuizBuilder
             foreach (QuestionGenerator::TYPES as $type) {
                 $label = "[{$concept->position}] {$concept->title} / {$type}";
 
-                if ($concept->questions()->where('type', $type)->exists()) {
+                if ($concept->questions()->where('type', $type)->where('reports_count', 0)->exists()) {
                     $log[] = "{$label}: موجود مسبقاً";
 
                     continue;
