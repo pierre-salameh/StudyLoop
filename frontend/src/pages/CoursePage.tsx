@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import PdfImport from '../components/PdfImport'
 import { api, ApiError } from '../lib/api'
 import type { Course, Lecture, LectureSummary } from '../lib/types'
 
@@ -10,12 +11,18 @@ const statusLabels: Record<string, string> = {
   failed: 'فشل التحليل',
 }
 
+const describe = (err: unknown, fallback: string) =>
+  err instanceof ApiError && err.status === 422
+    ? (Object.values(err.errors)[0]?.[0] ?? fallback)
+    : fallback
+
 export default function CoursePage() {
   const { courseId } = useParams()
   const [course, setCourse] = useState<Course | null>(null)
   const [lectures, setLectures] = useState<LectureSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [mode, setMode] = useState<'text' | 'pdf'>('text')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
@@ -37,24 +44,27 @@ export default function CoursePage() {
       .finally(() => setLoading(false))
   }, [courseId])
 
+  // يُستخدم من نموذج النص ومن استيراد PDF، وأي خطأ يُرمى لمن استدعاه
+  const createLecture = async (lectureTitle: string, lectureContent: string) => {
+    const lecture = await api<Lecture>(`/courses/${courseId}/lectures`, {
+      method: 'POST',
+      body: JSON.stringify({ title: lectureTitle, content: lectureContent }),
+    })
+
+    setLectures((current) => [lecture, ...current])
+  }
+
   const onAdd = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     setSaving(true)
+
     try {
-      const lecture = await api<Lecture>(`/courses/${courseId}/lectures`, {
-        method: 'POST',
-        body: JSON.stringify({ title, content }),
-      })
-      setLectures([lecture, ...lectures])
+      await createLecture(title, content)
       setTitle('')
       setContent('')
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 422
-          ? Object.values(err.errors)[0][0]
-          : 'تعذّر إضافة المحاضرة.',
-      )
+      setError(describe(err, 'تعذّر إضافة المحاضرة.'))
     } finally {
       setSaving(false)
     }
@@ -62,7 +72,9 @@ export default function CoursePage() {
 
   const onDelete = async (id: number) => {
     if (!confirm('هل تريد حذف هذه المحاضرة؟')) return
+
     setError('')
+
     try {
       await api(`/lectures/${id}`, { method: 'DELETE' })
       setLectures(lectures.filter((l) => l.id !== id))
@@ -84,6 +96,11 @@ export default function CoursePage() {
     )
   }
 
+  const tabClass = (active: boolean) =>
+    `rounded-full px-4 py-1.5 text-sm ${
+      active ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'
+    }`
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white px-6 py-4 shadow-sm">
@@ -101,40 +118,51 @@ export default function CoursePage() {
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
         )}
 
-        <form
-          onSubmit={onAdd}
-          className="space-y-3 rounded-2xl bg-white p-5 shadow"
-        >
+        <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
           <h2 className="font-semibold">إضافة محاضرة</h2>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="عنوان المحاضرة"
-            required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
-          />
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="الصق نص المحاضرة هنا (20 حرفاً على الأقل)"
-            rows={8}
-            required
-            dir="auto"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
-          />
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
-          >
-            {saving ? 'جارٍ الحفظ...' : 'حفظ المحاضرة'}
-          </button>
-        </form>
+
+          <div className="flex gap-2">
+            <button onClick={() => setMode('text')} className={tabClass(mode === 'text')}>
+              لصق نص
+            </button>
+            <button onClick={() => setMode('pdf')} className={tabClass(mode === 'pdf')}>
+              رفع PDF
+            </button>
+          </div>
+
+          {mode === 'text' ? (
+            <form onSubmit={onAdd} className="space-y-3">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="عنوان المحاضرة"
+                required
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
+              />
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="الصق نص المحاضرة هنا (20 حرفاً على الأقل)"
+                rows={8}
+                required
+                dir="auto"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
+              />
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
+              >
+                {saving ? 'جارٍ الحفظ...' : 'حفظ المحاضرة'}
+              </button>
+            </form>
+          ) : (
+            <PdfImport onSave={createLecture} />
+          )}
+        </section>
 
         {lectures.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center text-slate-500">
@@ -148,11 +176,8 @@ export default function CoursePage() {
                 className="flex items-center justify-between rounded-2xl bg-white p-4 shadow"
               >
                 <div>
-                                    <p className="font-semibold">
-                    <Link
-                      to={`/lectures/${lecture.id}`}
-                      className="hover:underline"
-                    >
+                  <p className="font-semibold">
+                    <Link to={`/lectures/${lecture.id}`} className="hover:underline">
                       {lecture.title}
                     </Link>
                   </p>
