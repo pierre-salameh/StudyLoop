@@ -10,7 +10,7 @@ class CourseController extends Controller
 {
     public function index(Request $request)
     {
-        return $request->user()->courses()->latest()->get();
+        return $request->user()->courses()->withCount('lectures')->latest()->get();
     }
 
     public function store(Request $request): JsonResponse

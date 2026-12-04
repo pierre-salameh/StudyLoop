@@ -1,13 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { useAuth } from '../auth/auth-context'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import AppShell from '../components/AppShell'
+import GlowCard from '../components/GlowCard'
+import LoopRing from '../components/LoopRing'
+import { Alert, Button, inputClass } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import type { Course } from '../lib/types'
-import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
-  const { user, logout } = useAuth()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
+  const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
@@ -24,18 +27,21 @@ export default function Dashboard() {
     e.preventDefault()
     setError('')
     setSaving(true)
+
     try {
       const course = await api<Course>('/courses', {
         method: 'POST',
         body: JSON.stringify({ title, description: description || null }),
       })
+
       setCourses([course, ...courses])
       setTitle('')
       setDescription('')
+      setAdding(false)
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 422
-          ? Object.values(err.errors)[0][0]
+          ? (Object.values(err.errors)[0]?.[0] ?? 'بيانات غير صالحة.')
           : 'تعذّر إضافة المقرر.',
       )
     } finally {
@@ -44,8 +50,10 @@ export default function Dashboard() {
   }
 
   const onDelete = async (id: number) => {
-    if (!confirm('هل تريد حذف هذا المقرر؟')) return
+    if (!confirm('هل تريد حذف هذا المقرر مع كل محاضراته؟')) return
+
     setError('')
+
     try {
       await api(`/courses/${id}`, { method: 'DELETE' })
       setCourses(courses.filter((c) => c.id !== id))
@@ -55,92 +63,114 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between bg-white px-6 py-4 shadow-sm">
-        <span className="text-xl font-bold">StudyLoop</span>
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-slate-600">{user?.name}</span>
-          <button
-            onClick={logout}
-            className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white"
-          >
-            تسجيل الخروج
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl space-y-6 p-6">
-        <h1 className="text-2xl font-bold">مقرراتي</h1>
-
-        {error && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
+    <AppShell>
+      <div className="rise flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl">مقرراتي</h1>
+          <p className="mt-2 text-muted">
+            كل مقرر يضم محاضراتك، وكل محاضرة تتحول إلى حلقة فهم.
           </p>
-        )}
+        </div>
 
-        <form
-          onSubmit={onAdd}
-          className="space-y-3 rounded-2xl bg-white p-5 shadow"
-        >
+        <Button onClick={() => setAdding(!adding)}>
+          {adding ? 'إغلاق' : 'مقرر جديد'}
+        </Button>
+      </div>
+
+      {error && (
+        <div className="mt-6">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+
+      {adding && (
+        <form onSubmit={onAdd} className="rise glass mt-6 space-y-4 rounded-2xl p-5">
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="اسم المقرر"
             required
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
+            className={inputClass}
           />
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="وصف اختياري"
             rows={2}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-800"
+            className={inputClass}
           />
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
-          >
-            {saving ? 'جارٍ الإضافة...' : 'إضافة مقرر'}
-          </button>
+          <Button type="submit" disabled={saving}>
+            {saving ? 'جارٍ الإضافة...' : 'إضافة المقرر'}
+          </Button>
         </form>
+      )}
 
+      <div className="mt-8">
         {loading ? (
-          <p className="text-slate-500">جارٍ التحميل...</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="glass h-36 animate-pulse rounded-2xl" />
+            ))}
+          </div>
         ) : courses.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center text-slate-500">
-            لا توجد مقررات بعد. أضف أول مقرر من النموذج أعلاه.
+          <div className="rise glass grid place-items-center gap-4 rounded-2xl border-dashed p-14 text-center">
+            <LoopRing
+              segments={[{ value: null }, { value: null }, { value: null }, { value: null }]}
+              size={110}
+              stroke={9}
+              label="حلقة فارغة"
+            />
+            <div>
+              <p className="font-display text-xl">الحلقة ما زالت مفتوحة</p>
+              <p className="mt-1 text-sm text-muted">
+                أنشئ أول مقرر لتبدأ بإضافة محاضراتك.
+              </p>
+            </div>
           </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">
-            {courses.map((course) => (
+            {courses.map((course, i) => (
               <li
                 key={course.id}
-                className="flex flex-col justify-between rounded-2xl bg-white p-5 shadow"
+                className="rise"
+                style={{ '--i': i } as CSSProperties}
               >
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    <Link to={`/courses/${course.id}`} className="hover:underline">
-                     {course.title}
-                    </Link>
-                  </h2>
-                  {course.description && (
-                    <p className="mt-1 text-sm text-slate-600">
-                      {course.description}
-                    </p>
-                  )}
-                </div>
-                <button
-                  onClick={() => onDelete(course.id)}
-                  className="mt-4 self-start text-sm text-red-600 hover:underline"
-                >
-                  حذف
-                </button>
+                <GlowCard className="h-full">
+                  <div className="flex h-full flex-col justify-between gap-4">
+                    <div>
+                      <h2 className="font-display text-xl">
+                        <Link
+                          to={`/courses/${course.id}`}
+                          className="after:absolute after:inset-0 after:content-['']"
+                        >
+                          {course.title}
+                        </Link>
+                      </h2>
+                      {course.description && (
+                        <p className="mt-2 line-clamp-2 text-sm text-muted">
+                          {course.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted">
+                        {course.lectures_count ?? 0} محاضرات
+                      </span>
+                      <button
+                        onClick={() => onDelete(course.id)}
+                        className="relative z-10 text-bad/80 hover:text-bad"
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+                </GlowCard>
               </li>
             ))}
           </ul>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

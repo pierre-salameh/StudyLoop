@@ -3,6 +3,7 @@ export interface Course {
   title: string
   description: string | null
   created_at: string
+lectures_count?: number
 }
 
 export interface LectureSummary {
