@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import type { Attempt, LectureDetail, Mastery } from '../lib/types'
+import LoopRing from './LoopRing'
+import { Alert, Button, Chip } from './ui'
 
 interface Props {
   lecture: LectureDetail
   onChange: () => Promise<void>
 }
 
-const barColor = (value: number) =>
-  value < 50 ? 'bg-red-500' : value < 80 ? 'bg-amber-500' : 'bg-green-600'
+const fillClass = (value: number) =>
+  value < 50 ? 'bg-bad' : value < 80 ? 'bg-warn' : 'bg-good'
 
 export default function QuizPanel({ lecture, onChange }: Props) {
   const navigate = useNavigate()
@@ -33,6 +35,7 @@ export default function QuizPanel({ lecture, onChange }: Props) {
   const build = async () => {
     setBusy(true)
     setError('')
+
     try {
       await api(`/lectures/${lecture.id}/quiz`, { method: 'POST' })
       await onChange()
@@ -50,11 +53,13 @@ export default function QuizPanel({ lecture, onChange }: Props) {
   const start = async (mode: 'full' | 'review') => {
     setBusy(true)
     setError('')
+
     try {
       const attempt = await api<Attempt>(`/lectures/${lecture.id}/attempts`, {
         method: 'POST',
         body: JSON.stringify({ mode }),
       })
+
       navigate(`/attempts/${attempt.id}`)
     } catch (err) {
       setError(
@@ -67,119 +72,113 @@ export default function QuizPanel({ lecture, onChange }: Props) {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-5 shadow">
-      <h2 className="text-lg font-semibold">اختبر فهمك</h2>
-
-      {error && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
-      )}
-
-      {building && (
-        <div className="flex items-center gap-3 text-sm text-slate-600">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800" />
-          جارٍ إعداد أسئلة الاختبار ({lecture.questions_count} سؤالاً حتى الآن).
-          قد يستغرق من عشر دقائق إلى نصف ساعة، ويمكنك ترك الصفحة.
-        </div>
-      )}
-
-      {!building && !hasQuestions && (
-        <div className="space-y-2">
-          {lecture.quiz_status === 'failed' && (
-            <p className="text-sm text-amber-800">
-              لم نستطع إعداد أسئلة موثوقة هذه المرة.
-            </p>
-          )}
-          <button
-            onClick={build}
-            disabled={busy}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
+    <section className="glass space-y-5 rounded-2xl p-5">
+      <div className="flex flex-wrap items-center gap-6">
+        {mastery && (
+          <LoopRing
+            segments={mastery.concepts.map((c) => ({
+              value: c.mastery,
+              due: c.due && c.answered > 0,
+            }))}
+            size={150}
+            stroke={11}
+            label="حلقة فهمك للمحاضرة"
           >
-            {busy ? 'جارٍ الإرسال...' : 'حضّر اختباراً لهذه المحاضرة'}
-          </button>
-        </div>
-      )}
+            <div className="text-center">
+              <div className="font-display text-3xl">
+                {mastery.overall === null ? '—' : `${Math.round(mastery.overall)}%`}
+              </div>
+              <div className="text-xs text-muted">فهمك</div>
+            </div>
+          </LoopRing>
+        )}
 
-      {hasQuestions && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-3">
-            {hasHistory && mastery && mastery.due_count > 0 && (
-              <button
-                onClick={() => start('review')}
-                disabled={busy}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-white disabled:opacity-60"
-              >
-                راجع نقاط ضعفك ({mastery.due_count} مفاهيم)
-              </button>
-            )}
+        <div className="min-w-60 flex-1 space-y-3">
+          <h2 className="font-display text-xl">اختبر فهمك</h2>
 
-            <button
-              onClick={() => start('full')}
-              disabled={busy}
-              className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
-            >
-              اختبار شامل ({lecture.questions_count} سؤالاً)
-            </button>
+          {error && <Alert>{error}</Alert>}
 
-            {!building && (
-              <button
-                onClick={build}
-                disabled={busy}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-60"
-              >
-                أعدّ أسئلة للمفاهيم الناقصة
-              </button>
-            )}
-          </div>
+          {building && (
+            <div className="flex items-center gap-3 text-sm text-muted">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
+              جارٍ إعداد الأسئلة ({lecture.questions_count} حتى الآن). قد يستغرق من
+              عشر دقائق إلى نصف ساعة، ويمكنك ترك الصفحة.
+            </div>
+          )}
+
+          {!building && !hasQuestions && (
+            <div className="space-y-2">
+              {lecture.quiz_status === 'failed' && (
+                <p className="text-sm text-warn">
+                  لم نستطع إعداد أسئلة موثوقة هذه المرة.
+                </p>
+              )}
+              <Button onClick={build} disabled={busy}>
+                {busy ? 'جارٍ الإرسال...' : 'حضّر اختباراً لهذه المحاضرة'}
+              </Button>
+            </div>
+          )}
+
+          {hasQuestions && (
+            <div className="flex flex-wrap gap-2">
+              {hasHistory && mastery && mastery.due_count > 0 && (
+                <Button
+                  onClick={() => start('review')}
+                  disabled={busy}
+                  className="bg-warn text-bg"
+                >
+                  راجع نقاط ضعفك ({mastery.due_count})
+                </Button>
+              )}
+
+              <Button onClick={() => start('full')} disabled={busy}>
+                اختبار شامل ({lecture.questions_count})
+              </Button>
+
+              {!building && (
+                <Button variant="ghost" onClick={build} disabled={busy}>
+                  أعدّ أسئلة للمفاهيم الناقصة
+                </Button>
+              )}
+            </div>
+          )}
 
           {hasHistory && mastery && mastery.due_count === 0 && (
-            <p className="text-sm text-green-700">
+            <p className="text-sm text-good">
               لا شيء يحتاج مراجعة الآن.
               {mastery.next_review_at &&
                 ` موعد المراجعة القادم: ${new Date(mastery.next_review_at).toLocaleString('ar')}`}
             </p>
           )}
         </div>
-      )}
+      </div>
 
       {mastery && (
-        <div className="space-y-3 border-t border-slate-100 pt-4">
-          <div className="flex items-baseline justify-between">
-            <span className="font-medium">نسبة فهمك للمحاضرة</span>
-            <span className="text-2xl font-bold">
-              {mastery.overall === null ? '—' : `${mastery.overall}%`}
-            </span>
-          </div>
-
-          <ul className="space-y-2">
-            {mastery.concepts.map((c) => (
-              <li key={c.concept_id} className="text-sm">
-                <div className="mb-1 flex justify-between gap-3">
-                  <span dir="auto">
-                    {c.title}
-                    {c.due && c.answered > 0 && (
-                      <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
-                        تحتاج مراجعة
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-slate-500">
-                    {c.mastery === null
-                      ? 'لم يُختبر بعد'
-                      : `${c.mastery}% (${c.answered} إجابة)`}
-                  </span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100">
-                  {c.mastery !== null && (
-                    <div
-                      className={`h-2 rounded-full ${barColor(c.mastery)}`}
-                      style={{ width: `${c.mastery}%` }}
-                    />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="space-y-3 border-t border-line/70 pt-4">
+          {mastery.concepts.map((c) => (
+            <li key={c.concept_id} className="text-sm">
+              <div className="mb-1 flex items-center justify-between gap-3">
+                <span dir="auto" className="flex flex-wrap items-center gap-2">
+                  {c.title}
+                  {c.due && c.answered > 0 && <Chip tone="warn">تحتاج مراجعة</Chip>}
+                </span>
+                <span className="shrink-0 text-muted">
+                  {c.mastery === null
+                    ? 'لم يُختبر بعد'
+                    : `${c.mastery}% (${c.answered} إجابة)`}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-line/60">
+                {c.mastery !== null && (
+                  <div
+                    className={`h-1.5 rounded-full ${fillClass(c.mastery)}`}
+                    style={{ width: `${c.mastery}%` }}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

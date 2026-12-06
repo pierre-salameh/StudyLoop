@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import AppShell from '../components/AppShell'
+import ConceptCard from '../components/ConceptCard'
+import LectureReader from '../components/LectureReader'
+import QuizPanel from '../components/QuizPanel'
+import { Alert, Button } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import type { LectureDetail } from '../lib/types'
-import ConceptCard from '../components/ConceptCard'
-import QuizPanel from '../components/QuizPanel'
 
 export default function LecturePage() {
   const { lectureId } = useParams()
@@ -12,6 +15,9 @@ export default function LecturePage() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState('')
   const [reprocessing, setReprocessing] = useState(false)
+  const [hoverId, setHoverId] = useState<number | null>(null)
+  const [pinnedId, setPinnedId] = useState<number | null>(null)
+  const [readerOpen, setReaderOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -30,7 +36,7 @@ export default function LecturePage() {
     load()
   }, [load])
 
-   // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح أو بناء الاختبار
+  // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح أو بناء الاختبار
   const status = lecture?.status
   const quizBuilding =
     lecture?.quiz_status === 'pending' || lecture?.quiz_status === 'processing'
@@ -47,8 +53,18 @@ export default function LecturePage() {
     }
 
     const timer = setInterval(load, 5000)
+
     return () => clearInterval(timer)
   }, [status, explaining, quizBuilding, load])
+
+  const readerConcepts = useMemo(
+    () =>
+      lecture?.concepts.map((c) => ({ id: c.id, source_quote: c.source_quote })) ??
+      [],
+    [lecture],
+  )
+
+  const activeId = hoverId ?? pinnedId
 
   const requestExplanation = async (conceptId: number, style: string) => {
     try {
@@ -65,6 +81,7 @@ export default function LecturePage() {
   const onReprocess = async () => {
     setReprocessing(true)
     setError('')
+
     try {
       await api(`/lectures/${lectureId}/reprocess`, { method: 'POST' })
       await load()
@@ -79,92 +96,126 @@ export default function LecturePage() {
     }
   }
 
-  if (loading) return <p className="p-8 text-slate-500">جارٍ التحميل...</p>
+  if (loading) {
+    return (
+      <AppShell>
+        <p className="text-muted">جارٍ التحميل...</p>
+      </AppShell>
+    )
+  }
 
   if (notFound || !lecture) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3">
-        <p className="text-lg">المحاضرة غير موجودة.</p>
-        <Link to="/dashboard" className="underline">
-          العودة إلى المقررات
-        </Link>
-      </div>
+      <AppShell>
+        <div className="grid place-items-center gap-3 py-20">
+          <p className="font-display text-xl">المحاضرة غير موجودة.</p>
+          <Link to="/dashboard" className="text-accent underline">
+            العودة إلى المقررات
+          </Link>
+        </div>
+      </AppShell>
     )
   }
 
   const analyzing = lecture.status === 'pending' || lecture.status === 'processing'
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-white px-6 py-4 shadow-sm">
-        <Link
-          to={`/courses/${lecture.course_id}`}
-          className="text-sm text-slate-600 underline"
-        >
-          العودة إلى المقرر
-        </Link>
-      </header>
+    <AppShell>
+      <Link
+        to={`/courses/${lecture.course_id}`}
+        className="text-sm text-muted transition hover:text-accent"
+      >
+        ← العودة إلى المقرر
+      </Link>
 
-      <main className="mx-auto max-w-4xl space-y-6 p-6">
-        <h1 className="text-2xl font-bold">{lecture.title}</h1>
+      <h1 dir="auto" className="rise mt-3 font-display text-4xl">
+        {lecture.title}
+      </h1>
 
-        {error && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {error}
+      {error && (
+        <div className="mt-6">
+          <Alert>{error}</Alert>
+        </div>
+      )}
+
+      {analyzing && (
+        <div className="glass mt-6 flex items-center gap-4 rounded-2xl p-6">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent" />
+          <div>
+            <p className="font-semibold">
+              {lecture.status === 'pending'
+                ? 'المحاضرة في الانتظار...'
+                : 'جارٍ تحليل المحاضرة...'}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              قد يستغرق عدة دقائق. يمكنك ترك هذه الصفحة وسيستمر العمل في الخلفية.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {lecture.status === 'failed' && (
+        <div className="glass mt-6 space-y-3 rounded-2xl p-6">
+          <p className="font-semibold text-bad">
+            تعذّر استخراج مفاهيم من هذه المحاضرة.
           </p>
-        )}
+          <Button onClick={onReprocess} disabled={reprocessing}>
+            {reprocessing ? 'جارٍ الإرسال...' : 'إعادة المحاولة'}
+          </Button>
+        </div>
+      )}
 
-        {analyzing && (
-          <div className="flex items-center gap-4 rounded-2xl bg-white p-6 shadow">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800" />
-            <div>
-              <p className="font-semibold">
-                {lecture.status === 'pending'
-                  ? 'المحاضرة في الانتظار...'
-                  : 'جارٍ تحليل المحاضرة...'}
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                قد يستغرق عدة دقائق. يمكنك ترك هذه الصفحة وسيستمر العمل في الخلفية.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {lecture.status === 'failed' && (
-          <div className="space-y-3 rounded-2xl bg-white p-6 shadow">
-            <p className="font-semibold text-red-700">
-              تعذّر استخراج مفاهيم من هذه المحاضرة.
-            </p>
-            <button
-              onClick={onReprocess}
-              disabled={reprocessing}
-              className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-60"
-            >
-              {reprocessing ? 'جارٍ الإرسال...' : 'إعادة المحاولة'}
-            </button>
-          </div>
-        )}
-
-        {lecture.status === 'ready' && (
-          <>
+      {lecture.status === 'ready' && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="space-y-6">
             <QuizPanel lecture={lecture} onChange={load} />
-            <p className="text-sm text-slate-600">
-              استُخرجت هذه المفاهيم بالذكاء الاصطناعي. مع كل مفهوم اقتباس حرفي
-              من محاضرتك لتتحقق منه بنفسك.
+
+            <p className="text-sm text-muted">
+              استُخرجت هذه المفاهيم بالذكاء الاصطناعي. مرّر المؤشر على أي مفهوم
+              لترى مصدره الحرفي في نص محاضرتك.
             </p>
 
-                  <ol className="space-y-4">
+            <ol className="space-y-4">
               {lecture.concepts.map((concept) => (
                 <ConceptCard
                   key={concept.id}
                   concept={concept}
+                  active={activeId === concept.id}
+                  onHover={setHoverId}
+                  onSelect={setPinnedId}
                   onRequest={requestExplanation}
                 />
               ))}
             </ol>
-          </>
-        )}
-      </main>
-    </div>
+          </div>
+
+          <aside>
+            <Button
+              variant="ghost"
+              className="mb-3 w-full lg:hidden"
+              onClick={() => setReaderOpen(!readerOpen)}
+            >
+              {readerOpen ? 'إخفاء نص المحاضرة' : 'إظهار نص المحاضرة'}
+            </Button>
+
+            <div
+              className={`glass flex-col rounded-2xl p-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-7rem)] ${
+                readerOpen ? 'flex h-[60vh]' : 'hidden'
+              }`}
+            >
+              <LectureReader
+                content={lecture.content}
+                concepts={readerConcepts}
+                activeId={activeId}
+                pinnedId={pinnedId}
+                onHover={setHoverId}
+                onSelect={setPinnedId}
+                onClear={() => setPinnedId(null)}
+              />
+            </div>
+          </aside>
+        </div>
+      )}
+    </AppShell>
   )
 }

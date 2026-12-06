@@ -49,3 +49,29 @@ export function Alert({ children }: { children: ReactNode }) {
     </p>
   )
 }
+
+
+type Tone = 'good' | 'warn' | 'muted'
+
+const tones: Record<Tone, string> = {
+  good: 'border-good/40 text-good',
+  warn: 'border-warn/40 text-warn',
+  muted: 'border-line text-muted',
+}
+
+// شارة صغيرة تصف مصدر المحتوى ودرجة التحقق منه
+export function Chip({
+  tone = 'muted',
+  children,
+}: {
+  tone?: Tone
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  )
+}

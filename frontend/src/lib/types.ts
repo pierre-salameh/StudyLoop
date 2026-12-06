@@ -12,6 +12,9 @@ export interface LectureSummary {
   title: string
   status: string
   created_at: string
+  quiz_status?: string | null
+  questions_count?: number
+  ring?: { value: number | null; due: boolean }[]
 }
 
 export interface Lecture extends LectureSummary {

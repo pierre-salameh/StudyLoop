@@ -11,6 +11,7 @@ interface Props {
   stroke?: number
   label?: string
   children?: ReactNode
+  stagger?: number
 }
 
 const polar = (
@@ -40,6 +41,7 @@ export default function LoopRing({
   segments,
   size = 220,
   stroke = 14,
+  stagger = 90,
   label,
   children,
 }: Props) {
@@ -97,7 +99,7 @@ export default function LoopRing({
                   strokeWidth={stroke}
                   strokeLinecap="round"
                   pathLength={1}
-                  style={{ animationDelay: `${i * 90}ms` }}
+                  style={{ animationDelay: `${i * stagger}ms` }}
                 />
               )}
             </g>

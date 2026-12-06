@@ -8,16 +8,34 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Jobs\ExtractLectureConcepts;
 use App\Jobs\GenerateLectureQuiz;
+use App\Services\ReviewPlanner;
 
 class LectureController extends Controller
 {
-    public function index(Request $request, int $course)
+      public function index(Request $request, ReviewPlanner $planner, int $course)
     {
-        return $this->ownedCourse($request, $course)
-            ->lectures()
-            ->select('id', 'course_id', 'title', 'status', 'created_at')
+        $model = $this->ownedCourse($request, $course);
+        $userId = $request->user()->id;
+
+        return $model->lectures()
+            ->select('id', 'course_id', 'title', 'status', 'quiz_status', 'created_at')
+            ->withCount(['questions' => fn ($q) => $q->where('questions.reports_count', 0)])
             ->latest()
-            ->get();
+            ->get()
+            ->map(function (Lecture $lecture) use ($planner, $userId) {
+                // حلقة الفهم: قطاع لكل مفهوم (للمحاضرات الجاهزة فقط)
+                $rows = $lecture->status === 'ready'
+                    ? $planner->analyze($lecture, $userId)
+                    : [];
+
+                $data = $lecture->toArray();
+                $data['ring'] = array_map(fn (array $row) => [
+                    'value' => $row['mastery'],
+                    'due' => $row['due'] && $row['answered'] > 0,
+                ], $rows);
+
+                return $data;
+            });
     }
 
     public function store(Request $request, int $course): JsonResponse
