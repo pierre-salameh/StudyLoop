@@ -18,7 +18,7 @@ class ReviewPlanner
     /**
      * يحلل حالة كل مفهوم: نسبة الفهم، ومتى يحين موعد مراجعته (تكرار متباعد).
      *
-     * @return list<array{concept: Concept, mastery: ?float, answered: int, due: bool, next_review_at: ?CarbonInterface}>
+     * @return list<array{concept: Concept, mastery: ?float, answered: int, due: bool, next_review_at: ?CarbonInterface, last_answered_at: ?CarbonInterface}>
      */
     public function analyze(Lecture $lecture, int $userId): array
     {
@@ -41,6 +41,7 @@ class ReviewPlanner
             $mastery = MasteryCalculator::score($results);
             $last = $conceptAnswers->first()?->created_at;
             $nextReview = $last?->copy()->addHours($this->intervalHours($mastery));
+            
 
             $hasQuestions = $concept->questions->where('reports_count', 0)->isNotEmpty();
             $due = $hasQuestions && ($nextReview === null || $nextReview->lte(now()));
@@ -51,6 +52,7 @@ class ReviewPlanner
                 'answered' => count($results),
                 'due' => $due,
                 'next_review_at' => $nextReview,
+                'last_answered_at' => $last,
             ];
         }
 

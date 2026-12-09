@@ -151,6 +151,7 @@ class QuizController extends Controller
                 'mastery' => $row['mastery'],
                 'due' => $row['due'],
                 'next_review_at' => $row['next_review_at']?->toIso8601String(),
+                'last_answered_at' => $row['last_answered_at']?->toIso8601String(),
             ])
             ->values();
 

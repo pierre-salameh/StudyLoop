@@ -9,7 +9,11 @@ export default function RichText({ text }: { text: string }) {
     <>
       {parts.map((part, i) => {
         if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
-          return <strong key={i}>{part.slice(2, -2)}</strong>
+          return (
+            <strong key={i} className="font-semibold text-ink">
+              {part.slice(2, -2)}
+            </strong>
+          )
         }
 
         if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) {
@@ -17,7 +21,7 @@ export default function RichText({ text }: { text: string }) {
             <code
               key={i}
               dir="ltr"
-              className="rounded bg-slate-100 px-1 text-[0.9em]"
+              className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 font-mono text-[0.85em] text-accent"
             >
               {part.slice(1, -1)}
             </code>

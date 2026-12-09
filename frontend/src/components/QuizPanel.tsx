@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import type { Attempt, LectureDetail, Mastery } from '../lib/types'
@@ -8,14 +8,15 @@ import { Alert, Button, Chip } from './ui'
 interface Props {
   lecture: LectureDetail
   onChange: () => Promise<void>
+  mastery: Mastery | null
 }
 
 const fillClass = (value: number) =>
   value < 50 ? 'bg-bad' : value < 80 ? 'bg-warn' : 'bg-good'
 
-export default function QuizPanel({ lecture, onChange }: Props) {
+export default function QuizPanel({ lecture, mastery, onChange}: Props) {
   const navigate = useNavigate()
-  const [mastery, setMastery] = useState<Mastery | null>(null)
+  
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,13 +25,7 @@ export default function QuizPanel({ lecture, onChange }: Props) {
   const hasQuestions = lecture.questions_count > 0
   const hasHistory = mastery?.concepts.some((c) => c.answered > 0) ?? false
 
-  useEffect(() => {
-    if (!hasQuestions) return
 
-    api<Mastery>(`/lectures/${lecture.id}/mastery`)
-      .then(setMastery)
-      .catch(() => setMastery(null))
-  }, [lecture.id, hasQuestions])
 
   const build = async () => {
     setBusy(true)

@@ -53,12 +53,13 @@ export default function ConceptCard({
 
   return (
     <li
+      id={`concept-${concept.id}`}
       onMouseEnter={() => onHover(concept.id)}
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(concept.id)}
       onBlur={() => onHover(null)}
       onClick={() => onSelect(concept.id)}
-      className={`glass rounded-2xl p-5 transition ${active ? 'lens-active' : ''}`}
+      className={`scroll-mt-24 glass rounded-2xl p-5 transition ${active ? 'lens-active' : ''}`}
     >
       <div className="flex items-start gap-3">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line font-display text-sm text-accent">
@@ -143,7 +144,13 @@ export default function ConceptCard({
 
             {current?.status === 'ready' && (
               <div className="space-y-3">
-                <Chip tone="good">✓ مُدقَّق بنموذج مستقل</Chip>
+                                {current.tier === 'quote' ? (
+                  <Chip>نص محاضرتك كما هو (تعذّر شرح أبسط موثوق)</Chip>
+                ) : current.tier === 'paraphrase' ? (
+                  <Chip tone="good">✓ إعادة صياغة لنص محاضرتك، مُدقَّقة</Chip>
+                ) : (
+                  <Chip tone="good">✓ مُدقَّق بنموذج مستقل</Chip>
+                )}
 
                 <p dir="auto" className="whitespace-pre-line text-ink">
                   <RichText text={current.explanation ?? ''} />

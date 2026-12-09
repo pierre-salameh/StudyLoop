@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Concept;
 use App\Models\Explanation;
 use Throwable;
 
@@ -9,7 +10,11 @@ class ExplanationBuilder
 {
     private const MAX_ATTEMPTS = 3;
 
+    private const PARAPHRASE_ATTEMPTS = 2;
+
     private const MIN_EXPLANATION_LENGTH = 60;
+
+    private const MIN_PARAPHRASE_LENGTH = 30;
 
     private const MIN_EXAMPLE_LENGTH = 20;
 
@@ -36,6 +41,7 @@ class ExplanationBuilder
         ];
         $fallback = null;
         $feedback = null;
+        $completed = 0;
 
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
             $record->attempts = $attempt;
@@ -45,6 +51,7 @@ class ExplanationBuilder
                 $t0 = microtime(true);
                 $result = $this->explainer->explain($concept, $record->style, $source, $feedback);
                 $generationTime = microtime(true) - $t0;
+                $completed++;
 
                 // حارس الاكتمال: نرفض الشرح المبتور قبل أن نصرف وقتاً في تدقيقه
                 if (! $this->isComplete($result['explanation'], self::MIN_EXPLANATION_LENGTH)) {
@@ -135,9 +142,70 @@ class ExplanationBuilder
         if ($fallback !== null) {
             $log[] = 'نُشر الشرح دون المثال';
             $this->finish($record, 'ready', $fallback, null, $log);
-        } else {
-            $this->finish($record, 'failed', null, null, $log);
+
+            return $log;
         }
+
+        return $this->fallbackTiers($record, $concept, $source, $log, $completed);
+    }
+
+    /**
+     * إن فشل الشرح المعتاد: إعادة صياغة النص نفسه (مدقَّقة)، ثم نص المحاضرة كما هو.
+     * نفشل فقط إن لم يستجب النموذج أصلاً.
+     *
+     * @param  list<string>  $log
+     * @return list<string>
+     */
+    private function fallbackTiers(
+        Explanation $record,
+        Concept $concept,
+        string $source,
+        array $log,
+        int $completed,
+    ): array {
+        for ($attempt = 1; $attempt <= self::PARAPHRASE_ATTEMPTS; $attempt++) {
+            try {
+                $text = $this->explainer->paraphrase($concept, $source);
+                $completed++;
+
+                if (! $this->isComplete($text, self::MIN_PARAPHRASE_LENGTH)) {
+                    $log[] = "إعادة الصياغة {$attempt}: مبتورة أو قصيرة جداً";
+
+                    continue;
+                }
+
+                $claims = $this->checker->check($source, $text);
+
+                if (GroundingChecker::verdict($claims) !== 'supported') {
+                    $log[] = "إعادة الصياغة {$attempt}: رُفضت لوجود ادعاءات غير مدعومة";
+
+                    foreach ($claims as $claim) {
+                        if ($claim['status'] !== 'supported') {
+                            $log[] = "    [{$claim['status']}] " . mb_substr($claim['claim'], 0, 200);
+                        }
+                    }
+
+                    continue;
+                }
+
+                $log[] = "إعادة الصياغة {$attempt}: مقبولة";
+                $this->finish($record, 'ready', $text, null, $log, 'paraphrase');
+
+                return $log;
+            } catch (Throwable $e) {
+                $log[] = "إعادة الصياغة {$attempt}: خطأ (" . mb_substr($e->getMessage(), 0, 120) . ')';
+            }
+        }
+
+        if ($completed === 0) {
+            $this->finish($record, 'failed', null, null, $log);
+
+            return $log;
+        }
+
+        $log[] = 'عُرض نص المحاضرة كما هو';
+        $text = mb_strlen($source) <= 700 ? $source : $concept->source_quote;
+        $this->finish($record, 'ready', $text, null, $log, 'quote');
 
         return $log;
     }
@@ -213,12 +281,22 @@ class ExplanationBuilder
         return trim(preg_replace('/[\s.!؟?،,:]+$/u', '', trim($text)));
     }
 
-    private function finish(Explanation $record, string $status, ?string $explanation, ?string $example, array $log): void
-    {
+    /**
+     * @param  list<string>  $log
+     */
+    private function finish(
+        Explanation $record,
+        string $status,
+        ?string $explanation,
+        ?string $example,
+        array $log,
+        string $tier = 'standard',
+    ): void {
         $record->status = $status;
         $record->explanation = $explanation;
         $record->example = ($example === null || $example === '') ? null : $example;
         $record->log = implode("\n", $log);
+        $record->tier = $tier;
         $record->save();
     }
 }

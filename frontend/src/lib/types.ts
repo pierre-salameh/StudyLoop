@@ -30,6 +30,7 @@ export interface Explanation {
   example: string | null
   status: string
   attempts: number
+  tier?: string
 }
 
 export interface Concept {
@@ -94,5 +95,6 @@ export interface Mastery {
     mastery: number | null
     due: boolean
     next_review_at: string | null
+    last_answered_at: string | null
   }[]
 }

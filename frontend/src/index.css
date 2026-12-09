@@ -165,3 +165,48 @@ body {
     0 0 0 1px var(--accent),
     0 0 28px color-mix(in srgb, var(--accent) 22%, transparent);
 }
+
+/* تلألؤ غبار النجوم في الكوكبة */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.65; }
+}
+
+.star-dot {
+  animation: twinkle 5s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+
+
+/* حركات وضع التركيز */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+.shake {
+  animation: shake 0.45s ease-in-out;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+
+.pop {
+  animation: pop 0.4s ease-out;
+}
+
+@keyframes lens-in {
+  from { opacity: 0; transform: scale(0.96); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.lens-in {
+  animation: lens-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

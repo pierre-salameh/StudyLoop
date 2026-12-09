@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import ConceptCard from '../components/ConceptCard'
 import LectureReader from '../components/LectureReader'
 import QuizPanel from '../components/QuizPanel'
 import { Alert, Button } from '../components/ui'
 import { api, ApiError } from '../lib/api'
-import type { LectureDetail } from '../lib/types'
+import type { LectureDetail, Mastery } from '../lib/types'
+import Constellation from '../components/Constellation'
 
 export default function LecturePage() {
   const { lectureId } = useParams()
@@ -18,6 +19,9 @@ export default function LecturePage() {
   const [hoverId, setHoverId] = useState<number | null>(null)
   const [pinnedId, setPinnedId] = useState<number | null>(null)
   const [readerOpen, setReaderOpen] = useState(false)
+  const [mastery, setMastery] = useState<Mastery | null>(null)
+  const [params] = useSearchParams()
+  const [jumped, setJumped] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -35,6 +39,40 @@ export default function LecturePage() {
   useEffect(() => {
     load()
   }, [load])
+
+
+
+    // الفهم لكل مفهوم يغذّي لوحة الاختبار والكوكبة معاً
+  const lectureIdNumber = lecture?.id
+  const questionCount = lecture?.questions_count ?? 0
+
+  useEffect(() => {
+    if (lectureIdNumber === undefined || questionCount === 0) return
+
+    api<Mastery>(`/lectures/${lectureIdNumber}/mastery`)
+      .then(setMastery)
+      .catch(() => setMastery(null))
+  }, [lectureIdNumber, questionCount])
+
+
+
+    // رابط ?concept=ID (من صفحة الاختبار) يثبّت المفهوم وينقلك إلى بطاقته
+  const conceptParam = Number(params.get('concept')) || null
+
+  useEffect(() => {
+    if (conceptParam === null || jumped || !lecture || lecture.status !== 'ready') {
+      return
+    }
+
+    setJumped(true)
+    setPinnedId(conceptParam)
+
+    setTimeout(() => {
+      document
+        .getElementById(`concept-${conceptParam}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 150)
+  }, [conceptParam, jumped, lecture])
 
   // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح أو بناء الاختبار
   const status = lecture?.status
@@ -76,6 +114,14 @@ export default function LecturePage() {
     } catch {
       setError('تعذّر طلب الشرح، حاول مرة أخرى.')
     }
+  }
+
+    // الضغط على نجمة يثبّت مفهومها وينقلك إلى بطاقته
+  const selectFromStar = (id: number) => {
+    setPinnedId(id)
+    document
+      .getElementById(`concept-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   const onReprocess = async () => {
@@ -168,7 +214,15 @@ export default function LecturePage() {
       {lecture.status === 'ready' && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="space-y-6">
-            <QuizPanel lecture={lecture} onChange={load} />
+            <QuizPanel lecture={lecture} mastery={mastery} onChange={load} />
+
+            <Constellation
+              concepts={lecture.concepts}
+              mastery={mastery}
+              activeId={activeId}
+              onHover={setHoverId}
+              onSelect={selectFromStar}
+            />
 
             <p className="text-sm text-muted">
               استُخرجت هذه المفاهيم بالذكاء الاصطناعي. مرّر المؤشر على أي مفهوم
