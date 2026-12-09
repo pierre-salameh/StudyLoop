@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import LoopRing, { LoopLogo, type RingSegment } from './LoopRing'
 import ThemeToggle from './ThemeToggle'
+import { Link } from 'react-router-dom'
 
 // قيم توضيحية للعرض فقط، وهي موسومة في الواجهة بأنها مثال
 const demo: RingSegment[] = [
@@ -23,10 +24,10 @@ export default function AuthLayout({ title, subtitle, children, footer }: Props)
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <section className="hidden flex-col justify-between overflow-hidden p-12 lg:flex">
-        <div className="flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5">
           <LoopLogo size={34} />
           <span className="font-display text-2xl">StudyLoop</span>
-        </div>
+        </Link>
 
         <div className="text-center">
           <div className="relative mx-auto w-fit">
@@ -74,10 +75,10 @@ export default function AuthLayout({ title, subtitle, children, footer }: Props)
         </div>
 
         <div className="rise w-full max-w-md space-y-6">
-          <div className="flex items-center gap-2.5 lg:hidden">
+                   <Link to="/" className="flex items-center gap-2.5 lg:hidden">
             <LoopLogo />
             <span className="font-display text-xl">StudyLoop</span>
-          </div>
+          </Link>
 
           <div>
             <h1 className="font-display text-3xl">{title}</h1>
