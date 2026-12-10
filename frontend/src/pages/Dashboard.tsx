@@ -1,20 +1,16 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import GlowCard from '../components/GlowCard'
 import LoopRing from '../components/LoopRing'
-import { Alert, Button, inputClass } from '../components/ui'
-import { api, ApiError } from '../lib/api'
+import { Alert, linkButton } from '../components/ui'
+import { api } from '../lib/api'
 import type { Course } from '../lib/types'
 
 export default function Dashboard() {
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
-  const [adding, setAdding] = useState(false)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
   const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     api<Course[]>('/courses')
@@ -22,32 +18,6 @@ export default function Dashboard() {
       .catch(() => setError('تعذّر تحميل المقررات.'))
       .finally(() => setLoading(false))
   }, [])
-
-  const onAdd = async (e: FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setSaving(true)
-
-    try {
-      const course = await api<Course>('/courses', {
-        method: 'POST',
-        body: JSON.stringify({ title, description: description || null }),
-      })
-
-      setCourses([course, ...courses])
-      setTitle('')
-      setDescription('')
-      setAdding(false)
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 422
-          ? (Object.values(err.errors)[0]?.[0] ?? 'بيانات غير صالحة.')
-          : 'تعذّر إضافة المقرر.',
-      )
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const onDelete = async (id: number) => {
     if (!confirm('هل تريد حذف هذا المقرر مع كل محاضراته؟')) return
@@ -72,37 +42,15 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <Button onClick={() => setAdding(!adding)}>
-          {adding ? 'إغلاق' : 'مقرر جديد'}
-        </Button>
+        <Link to="/courses/new" className={linkButton('primary')}>
+          مقرر جديد
+        </Link>
       </div>
 
       {error && (
         <div className="mt-6">
           <Alert>{error}</Alert>
         </div>
-      )}
-
-      {adding && (
-        <form onSubmit={onAdd} className="rise glass mt-6 space-y-4 rounded-2xl p-5">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="اسم المقرر"
-            required
-            className={inputClass}
-          />
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="وصف اختياري"
-            rows={2}
-            className={inputClass}
-          />
-          <Button type="submit" disabled={saving}>
-            {saving ? 'جارٍ الإضافة...' : 'إضافة المقرر'}
-          </Button>
-        </form>
       )}
 
       <div className="mt-8">
@@ -123,9 +71,12 @@ export default function Dashboard() {
             <div>
               <p className="font-display text-xl">الحلقة ما زالت مفتوحة</p>
               <p className="mt-1 text-sm text-muted">
-                أنشئ أول مقرر لتبدأ بإضافة محاضراتك.
+                أنشئ أول مقرر وأضف محاضرته في خطوة واحدة.
               </p>
             </div>
+            <Link to="/courses/new" className={linkButton('primary')}>
+              أنشئ أول مقرر
+            </Link>
           </div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">

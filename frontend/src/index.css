@@ -13,6 +13,10 @@
   --warn: #fbbf24;
   --bad: #fb7185;
   --good: #34d399;
+
+  --ring-bad: #f08fa0;
+  --ring-warn: #e8c97a;
+  --ring-good: #7fdcc0;
 }
 
 :root[data-theme='light'] {
@@ -28,6 +32,10 @@
   --warn: #b45309;
   --bad: #be123c;
   --good: #047857;
+
+  --ring-bad: #d4506a;
+  --ring-warn: #c58a1c;
+  --ring-good: #1f9a77;
 }
 
 @theme inline {
@@ -126,14 +134,8 @@ body {
   animation: ring-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
-@keyframes due-pulse {
-  0%, 100% { opacity: 0.12; }
-  50% { opacity: 0.55; }
-}
 
-.loop-due {
-  animation: due-pulse 2.4s ease-in-out infinite;
-}
+
 
 @keyframes spin-slow {
   to { transform: rotate(360deg); }
@@ -248,4 +250,40 @@ html {
 .float {
   animation: float 6s ease-in-out infinite;
   animation-delay: var(--d, 0s);
+}
+
+
+
+/* رسم قطاع الحلقة تدريجياً */
+@keyframes ring-draw {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+.ring-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: ring-draw 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* مؤشر المراجعة المستحقة: قوس رفيع ينبض */
+@keyframes due-soft {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.loop-due {
+  animation: due-soft 2.4s ease-in-out infinite;
+}
+
+/* هالة النجوم في الكوكبة (منفصلة عن الحلقة) */
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.06; }
+  50% { opacity: 0.3; }
+}
+
+.halo {
+  animation: halo-pulse 2.6s ease-in-out infinite;
 }

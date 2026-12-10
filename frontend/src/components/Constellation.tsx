@@ -21,10 +21,10 @@ const colorFor = (mastery: number | null) =>
   mastery === null
     ? 'var(--muted)'
     : mastery < 50
-      ? 'var(--bad)'
+      ? 'var(--ring-bad)'
       : mastery < 80
-        ? 'var(--warn)'
-        : 'var(--good)'
+        ? 'var(--ring-warn)'
+        : 'var(--ring-good)'
 
 // خلفية نجوم ثابتة (قيم شبه عشوائية ثابتة حتى لا تتغير بين العروض)
 const dust = Array.from({ length: 70 }, (_, i) => {
@@ -183,11 +183,11 @@ export default function Constellation({
               >
                 {star.due && (
                   <circle
-                    className="loop-due"
+                    className="halo"
                     cx={star.x}
                     cy={star.y}
                     r={star.radius + 10}
-                    fill="var(--warn)"
+                    fill="var(--ring-warn)"
                   />
                 )}
 

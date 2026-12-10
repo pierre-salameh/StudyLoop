@@ -7,6 +7,7 @@ import LecturePage from './pages/LecturePage'
 import Login from './pages/Login'
 import QuizPage from './pages/QuizPage'
 import Register from './pages/Register'
+import NewCourse from './pages/NewCourse'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/courses/new" element={<NewCourse />} />
         <Route path="/courses/:courseId" element={<CoursePage />} />
         <Route path="/lectures/:lectureId" element={<LecturePage />} />
         <Route path="/attempts/:attemptId" element={<QuizPage />} />
