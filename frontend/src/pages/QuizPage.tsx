@@ -6,6 +6,8 @@ import RichText from '../components/RichText'
 import ThemeToggle from '../components/ThemeToggle'
 import { Alert, Button, Chip } from '../components/ui'
 import { api, ApiError } from '../lib/api'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+
 import type {
   AnswerResult,
   AttemptSummary,
@@ -34,6 +36,7 @@ const KEYS: Record<string, number> = {
 
 // المكوّن الخارجي يعيد تهيئة الجلسة كاملة عند تغيّر رقم الاختبار
 export default function QuizPage() {
+  useDocumentTitle('الاختبار')
   const { attemptId } = useParams()
 
   return <QuizSession key={attemptId} attemptId={attemptId} />

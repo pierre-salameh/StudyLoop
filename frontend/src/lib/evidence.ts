@@ -119,3 +119,56 @@ export function segmentize(
 
   return segments
 }
+
+
+export type TextIndex = ReturnType<typeof buildIndex>
+
+export interface Piece {
+  text: string
+  hit: boolean
+}
+
+// الفقرات التي يقع فيها اقتباس المفهوم، مقسّمة إلى أجزاء مظلَّلة وغير مظلَّلة
+export function passageFor(
+  content: string,
+  index: TextIndex,
+  quote: string,
+): Piece[][] {
+  const ranges = locateQuote(index, quote).sort((a, b) => a.start - b.start)
+
+  if (ranges.length === 0) return []
+
+  const paragraphs: Range[] = []
+  let start = 0
+
+  for (const line of content.split('\n')) {
+    const end = start + line.length
+
+    if (line.trim() !== '') paragraphs.push({ start, end })
+
+    start = end + 1
+  }
+
+  return paragraphs
+    .filter((p) => ranges.some((r) => r.start < p.end && r.end > p.start))
+    .map((p) => {
+      const pieces: Piece[] = []
+      let cursor = p.start
+
+      for (const r of ranges) {
+        const from = Math.max(r.start, p.start)
+        const to = Math.min(r.end, p.end)
+
+        if (to <= from) continue
+
+        if (from > cursor) pieces.push({ text: content.slice(cursor, from), hit: false })
+
+        pieces.push({ text: content.slice(from, to), hit: true })
+        cursor = to
+      }
+
+      if (cursor < p.end) pieces.push({ text: content.slice(cursor, p.end), hit: false })
+
+      return pieces
+    })
+}

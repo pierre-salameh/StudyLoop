@@ -13,6 +13,8 @@ import PdfImport from '../components/PdfImport'
 import { Alert, Button, Chip, inputClass } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import type { Course, Lecture, LectureSummary } from '../lib/types'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+
 
 type Tone = 'good' | 'warn' | 'muted'
 
@@ -45,6 +47,7 @@ const busy = (lecture: LectureSummary) =>
   lecture.quiz_status === 'processing'
 
 export default function CoursePage() {
+  useDocumentTitle('المقرر')
   const { courseId } = useParams()
   const [course, setCourse] = useState<Course | null>(null)
   const [lectures, setLectures] = useState<LectureSummary[]>([])

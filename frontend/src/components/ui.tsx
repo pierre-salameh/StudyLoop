@@ -44,7 +44,7 @@ export function Field({
 
 export function Alert({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">
+    <p role="alert" className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">
       {children}
     </p>
   )

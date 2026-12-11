@@ -17,6 +17,10 @@
   --ring-bad: #f08fa0;
   --ring-warn: #e8c97a;
   --ring-good: #7fdcc0;
+
+  --paper: #141c37;
+  --paper-edge: #1b2543;
+  --spine: rgb(0 0 0 / 0.38);
 }
 
 :root[data-theme='light'] {
@@ -36,11 +40,15 @@
   --ring-bad: #d4506a;
   --ring-warn: #c58a1c;
   --ring-good: #1f9a77;
+
+  --paper: #fcf8ef;
+  --paper-edge: #e8dfca;
+  --spine: rgb(60 40 10 / 0.16);
 }
 
 @theme inline {
   --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Reem Kufi', 'IBM Plex Sans Arabic', ui-sans-serif, sans-serif;
+  --font-display: 'Cairo', 'IBM Plex Sans Arabic', ui-sans-serif, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --color-bg: var(--bg);
@@ -286,4 +294,413 @@ html {
 
 .halo {
   animation: halo-pulse 2.6s ease-in-out infinite;
+}
+
+
+
+
+
+/* ===== الكتاب ===== */
+.book-shell {
+  position: relative;
+  isolation: isolate;
+  border-radius: 22px;
+  box-shadow: 0 50px 90px -40px rgb(0 0 0 / 0.65);
+}
+
+/* حواف الأوراق المتراصة تحت الكتاب */
+.book-shell::before,
+.book-shell::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--paper-edge);
+}
+
+.book-shell::before {
+  inset: 5px -5px -7px -5px;
+}
+
+.book-shell::after {
+  inset: 10px -10px -13px -10px;
+  opacity: 0.6;
+}
+
+/* المنظور على العنصر الذي تعيش فيه الورقة المقلوبة مباشرة */
+.book-spread {
+  perspective: 2600px;
+}
+
+.page {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+@media (min-width: 1024px) {
+  .page-right {
+    border-radius: 4px 20px 20px 4px;
+    background-image: linear-gradient(to right, var(--spine), transparent 11%);
+  }
+
+  .page-left {
+    border-radius: 20px 4px 4px 20px;
+    background-image: linear-gradient(to left, var(--spine), transparent 11%);
+  }
+}
+
+.page-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.page-text {
+  font-size: 1.08rem;
+  line-height: 2.1;
+}
+
+/* الجملة التي استُخرج منها المفهوم */
+.passage-hit {
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 65%, transparent);
+  transition: background 0.35s ease;
+}
+
+.passage-hit.pulse {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* الورقة المقلوبة */
+.leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 5;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* للأمام في كتاب عربي: الصفحة اليسرى تنقلب فوق اليمنى */
+.leaf-next {
+  left: 0;
+  transform-origin: right center;
+  animation: flip-next 0.95s cubic-bezier(0.5, 0.05, 0.25, 1) forwards;
+}
+
+/* للخلف: الصفحة اليمنى تنقلب فوق اليسرى */
+.leaf-prev {
+  left: 50%;
+  transform-origin: left center;
+  animation: flip-prev 0.95s cubic-bezier(0.5, 0.05, 0.25, 1) forwards;
+}
+
+.leaf-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.leaf-back {
+  transform: rotateY(180deg);
+}
+
+.leaf-shade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: leaf-shade 0.95s ease-in-out forwards;
+}
+
+.shade-right {
+  border-radius: 4px 20px 20px 4px;
+}
+
+.shade-left {
+  border-radius: 20px 4px 4px 20px;
+}
+
+@keyframes flip-next {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+
+@keyframes flip-prev {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-180deg); }
+}
+
+@keyframes leaf-shade {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.35; }
+}
+
+/* زاويتا الصفحة المطويتان */
+.page-corner {
+  position: absolute;
+  bottom: 0;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  cursor: pointer;
+  background: linear-gradient(
+    45deg,
+    var(--paper-edge),
+    color-mix(in srgb, var(--accent) 35%, var(--paper-edge))
+  );
+  transition: width 0.25s ease, height 0.25s ease;
+}
+
+.page-corner:hover {
+  width: 62px;
+  height: 62px;
+}
+
+.corner-next {
+  left: 0;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+.corner-prev {
+  right: 0;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+
+/* ===== مكتبة المقررات ===== */
+
+/* خلية الرفّ: مكان الكتاب ولوح الخشب تحته، وتتصل الألواح ببعضها في الصف الواحد */
+.shelf-cell {
+  position: relative;
+  padding: 28px 14px 16px;
+}
+
+.shelf-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 16px 0;
+  box-shadow: inset 0 -34px 40px -34px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.shelf-cell::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 14%, var(--paper-edge)),
+    var(--paper-edge)
+  );
+  box-shadow: 0 14px 20px -10px rgb(0 0 0 / 0.55);
+}
+
+.volume-link {
+  display: block;
+  outline: none;
+}
+
+/* غلاف الكتاب: الكعب على اليمين كما في الكتاب العربي */
+.volume {
+  --h: 172;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 30px 16px 18px;
+  border-radius: 12px 4px 4px 12px;
+  color: #f4efe2;
+  background:
+    linear-gradient(115deg, rgb(255 255 255 / 0.09), transparent 35%),
+    linear-gradient(160deg, hsl(var(--h) 36% 27%), hsl(var(--h) 42% 13%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 24px -14px rgb(0 0 0 / 0.7);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.4s ease;
+}
+
+/* الكعب */
+.volume::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(
+    to left,
+    rgb(0 0 0 / 0.38),
+    rgb(255 255 255 / 0.07) 45%,
+    rgb(0 0 0 / 0.3)
+  );
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.08);
+}
+
+/* إطار ذهبي رفيع */
+.volume::after {
+  content: '';
+  position: absolute;
+  inset: 10px 26px 10px 10px;
+  border: 1px solid rgb(232 201 122 / 0.38);
+  border-radius: 8px 2px 2px 8px;
+  pointer-events: none;
+}
+
+.volume-link:hover .volume,
+.volume-link:focus-visible .volume {
+  transform: translateY(-14px) rotate(-1.5deg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 30px 34px -16px rgb(0 0 0 / 0.75);
+}
+
+.volume-link:focus-visible .volume {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* علّامة الكتاب: عدد المفاهيم المستحقة للمراجعة */
+.volume-ribbon {
+  position: absolute;
+  top: -9px;
+  right: 34px;
+  z-index: 2;
+  display: grid;
+  width: 26px;
+  height: 56px;
+  place-items: start center;
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #20180a;
+  background: var(--ring-warn);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+/* مكان الكتاب الجديد */
+.volume-empty {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed var(--border);
+  border-radius: 12px 4px 4px 12px;
+  color: var(--muted);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background 0.25s ease;
+}
+
+.volume-empty:hover,
+.volume-empty:focus-visible {
+  transform: translateY(-10px);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  outline: none;
+}
+
+
+
+
+
+
+/* ===== تنسيق الخط العربي ===== */
+
+/* خط العناوين: ثقل واضح بدل الرفيع */
+.font-display {
+  font-weight: 700;
+}
+
+/* الحروف العربية متصلة، والمسافة بين الأحرف تفكّك الكلمة وتشوّهها */
+.tracking-wide,
+.tracking-wider,
+.tracking-widest {
+  letter-spacing: normal;
+}
+
+/* توزيع متوازن للسطور في العناوين، وتجنّب كلمة يتيمة في آخر الفقرة */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li,
+blockquote {
+  text-wrap: pretty;
+}
+
+body {
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+
+
+
+/* ===== إمكانية الوصول والهاتف ===== */
+
+/* لا تمرير أفقي على الهاتف مهما اتسعت العناصر الزخرفية */
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* حلقة تركيز واضحة لمن يتنقل بلوحة المفاتيح */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role='menuitem']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* رابط تخطي التنقل: يظهر عند الوصول إليه بمفتاح Tab فقط */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: -64px;
+  z-index: 100;
+  padding: 8px 16px;
+  border-radius: 10px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
 }

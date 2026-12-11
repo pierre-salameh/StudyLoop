@@ -6,6 +6,7 @@ import LoopRing, { LoopLogo, type RingSegment } from '../components/LoopRing'
 import Navbar from '../components/Navbar'
 import Reveal from '../components/Reveal'
 import { Chip, linkButton } from '../components/ui'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 
 const heroRing: RingSegment[] = [
@@ -42,8 +43,8 @@ const principles = [
     text: 'كل مفهوم وكل سؤال معه جملة منسوخة من محاضرتك، ويتحقق منها الكود لا النموذج.',
   },
   {
-    title: 'مدقّق مستقل',
-    text: 'نموذج ثانٍ يراجع ادعاءات الشرح مقابل نصّك قبل أن تراها.',
+    title: 'تحقق منفصل',
+    text: 'مرحلة ثانية بتعليمات صارمة تقارن ادعاءات الشرح بنصّك قبل أن تراها.',
   },
   {
     title: 'الأمثلة موسومة',
@@ -105,21 +106,28 @@ const faq = [
   },
 ]
 
-const section = 'mx-auto max-w-6xl px-5 py-20'
+const section = 'mx-auto max-w-6xl px-5py-14 sm:py-20'
 
 export default function Landing() {
+
+  useDocumentTitle('مدرّس ذكي يُثبت كل ما يقوله')
   const { user } = useAuth()
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screenoverflow-x-clip">
+
+      <a href="#main" className="skip-link">
+        انتقل إلى المحتوى
+      </a>
       <Navbar variant="public" />
+      <main id="main" tabIndex={-1} className="outline-none">
 
       {/* البداية */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 lg:grid-cols-[1.1fr_1fr]">
         <div className="space-y-6">
           <Chip tone="good">مدرّس ذكي يُثبت كل ما يقوله</Chip>
 
-          <h1 className="font-display text-5xl leading-[1.25] lg:text-6xl">
+          <h1 className="font-display text-4xl leading-[1.4] sm:text-5xl lg:text-6xl">
             كل مفهوم لم تفهمه
             <br />
             حلقة مفتوحة. <span className="text-accent">أغلقها.</span>
@@ -150,7 +158,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-fit">
+        <div className="relative mx-auto w-fit scale-[0.85] sm:scale-100">
           <div className="orbit absolute -inset-10 rounded-full border border-dashed border-line" />
 
           <LoopRing segments={heroRing} size={300} stroke={18} label="مثال توضيحي لحلقة الفهم">
@@ -161,19 +169,19 @@ export default function Landing() {
           </LoopRing>
 
           <span
-            className="float absolute -start-6 top-6 rounded-full border border-line bg-surface px-3 py-1 text-xs text-good shadow-lg"
+            className="hidden sm:block float absolute -start-6 top-6 rounded-full border border-line bg-surface px-3 py-1 text-xs text-good shadow-lg"
             style={{ '--d': '0s' } as CSSProperties}
           >
             ✓ اقتباس حرفي
           </span>
           <span
-            className="float absolute -end-4 top-1/2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-good shadow-lg"
+            className="hidden sm:block float absolute -end-4 top-1/2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-good shadow-lg"
             style={{ '--d': '1.4s' } as CSSProperties}
           >
             ✓ تحقق مستقل
           </span>
           <span
-            className="float absolute -bottom-2 start-8 rounded-full border border-line bg-surface px-3 py-1 text-xs text-warn shadow-lg"
+            className="hidden sm:block float absolute -bottom-2 start-8 rounded-full border border-line bg-surface px-3 py-1 text-xs text-warn shadow-lg"
             style={{ '--d': '2.6s' } as CSSProperties}
           >
             مثال AI موسوم
@@ -341,6 +349,7 @@ export default function Landing() {
           </div>
         </Reveal>
       </section>
+      </main>
 
       <footer className="border-t border-line/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">

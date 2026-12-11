@@ -4,10 +4,13 @@ import AppShell from '../components/AppShell'
 import PdfImport from '../components/PdfImport'
 import { Button, inputClass } from '../components/ui'
 import { api } from '../lib/api'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+
 
 type Lecture = { title: string; content: string }
 
 export default function NewCourse() {
+    useDocumentTitle('مقرر جديد')
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [mode, setMode] = useState<'pdf' | 'text'>('pdf')

@@ -4,8 +4,11 @@ import { useAuth } from '../auth/auth-context'
 import AuthLayout from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
 import { ApiError } from '../lib/api'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+
 
 export default function Login() {
+  useDocumentTitle('تسجيل الدخول')
   const { login } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')

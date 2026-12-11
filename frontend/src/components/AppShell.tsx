@@ -4,8 +4,15 @@ import Navbar from './Navbar'
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
+      <a href="#main" className="skip-link">
+        انتقل إلى المحتوى
+      </a>
+
       <Navbar variant="app" />
-      <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
+
+      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-5 py-8 outline-none">
+        {children}
+      </main>
     </div>
   )
 }

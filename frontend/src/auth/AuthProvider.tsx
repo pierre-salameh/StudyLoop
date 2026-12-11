@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, clearToken, getToken, setToken } from '../lib/api'
+import { api, clearToken, getToken, setToken, UNAUTHORIZED_EVENT } from '../lib/api'
 import {
   AuthContext,
   type AuthContextValue,
@@ -23,6 +23,16 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       .then(setUser)
       .catch(() => clearToken())
       .finally(() => setLoading(false))
+  }, [])
+
+
+    // انتهاء الجلسة أثناء الاستخدام: نخرج محلياً فيوجّهك الحارس إلى الدخول
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null)
+
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
+
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized)
   }, [])
 
   const register: AuthContextValue['register'] = async (data) => {

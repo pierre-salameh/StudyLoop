@@ -4,6 +4,8 @@ import { useAuth } from '../auth/auth-context'
 import AuthLayout from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
 import { ApiError } from '../lib/api'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
+
 
 const fields = [
   { name: 'name', label: 'الاسم', type: 'text', complete: 'name' },
@@ -18,6 +20,7 @@ const fields = [
 ] as const
 
 export default function Register() {
+  useDocumentTitle('إنشاء حساب')
   const { register } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({

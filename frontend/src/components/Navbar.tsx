@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import { LoopLogo } from './LoopRing'
 import ThemeToggle from './ThemeToggle'
@@ -13,15 +13,61 @@ const publicLinks = [
   { id: 'faq', label: 'أسئلة شائعة' },
 ]
 
-const appLinks = [{ to: '/dashboard', label: 'المقررات' }]
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  )
+}
+
+// المقررات تشمل صفحات المقرر والمحاضرة والاختبار، فيبقى رابطها مضاءً داخلها
+const appLinks = [
+  {
+    to: '/dashboard',
+    label: 'المقررات',
+    match: ['/dashboard', '/courses', '/lectures', '/attempts'],
+    icon: (
+      <Icon>
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      </Icon>
+    ),
+  },
+  {
+    to: '/about',
+    label: 'عن المشروع',
+    match: ['/about'],
+    icon: (
+      <Icon>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5" />
+        <path d="M12 8h.01" />
+      </Icon>
+    ),
+  },
+]
 
 export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [menu, setMenu] = useState(false)
   const [section, setSection] = useState<string | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  const isActive = (match: string[]) =>
+    match.some((m) => pathname === m || pathname.startsWith(`${m}/`))
 
   // يتحول الشريط من شفاف إلى زجاجي عند التمرير
   useEffect(() => {
@@ -83,7 +129,9 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
       className={`sticky top-0 z-30 border-b transition-colors duration-300 ${
         solid
           ? 'border-line/70 bg-bg/80 backdrop-blur-md'
-          : 'border-transparent bg-transparent'
+          : variant === 'app'
+            ? 'border-line/40 bg-bg/40 backdrop-blur-sm'
+            : 'border-transparent bg-transparent'
       }`}
     >
       <div
@@ -100,42 +148,43 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
           <span className="font-display text-xl tracking-wide">StudyLoop</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {variant === 'public'
-            ? publicLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={`#${link.id}`}
-                  className={`rounded-lg px-3 py-2 text-sm transition ${
-                    section === link.id
-                      ? 'text-accent'
+        {variant === 'public' ? (
+          <nav className="hidden items-center gap-1 md:flex">
+            {publicLinks.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className={`rounded-lg px-3 py-2 text-sm transition ${
+                  section === link.id ? 'text-accent' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        ) : (
+          <nav className="hidden items-center gap-1 rounded-full border border-line/70 bg-surface/50 p-1 md:flex">
+            {appLinks.map((link) => {
+              const active = isActive(link.match)
+
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm transition ${
+                    active
+                      ? 'bg-accent/15 text-accent ring-1 ring-accent/35'
                       : 'text-muted hover:text-ink'
                   }`}
                 >
+                  {link.icon}
                   {link.label}
-                </a>
-              ))
-            : appLinks.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  className={({ isActive }) =>
-                    `relative px-3 py-2 text-sm transition ${
-                      isActive ? 'text-ink' : 'text-muted hover:text-ink'
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {link.label}
-                      {isActive && (
-                        <span className="absolute inset-x-3 -bottom-[17px] h-0.5 rounded-full bg-accent" />
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-        </nav>
+                </Link>
+              )
+            })}
+          </nav>
+        )}
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -165,9 +214,7 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
                 aria-expanded={menu}
                 className="flex items-center gap-2 rounded-full border border-line py-1 ps-3 pe-1 transition hover:border-accent"
               >
-                <span className="hidden max-w-32 truncate text-sm sm:inline">
-                  {user?.name}
-                </span>
+                <span className="hidden max-w-32 truncate text-sm sm:inline">{user?.name}</span>
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-accent font-display text-sm text-accent-ink">
                   {initial}
                 </span>
@@ -187,21 +234,30 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
                     </p>
                   </div>
 
-                  <Link
-                    to="/dashboard"
-                    role="menuitem"
-                    onClick={() => setMenu(false)}
-                    className="mt-1 block rounded-xl px-3 py-2 text-sm transition hover:bg-surface2"
-                  >
-                    المقررات
-                  </Link>
-                  <button
-                    role="menuitem"
-                    onClick={logout}
-                    className="block w-full rounded-xl px-3 py-2 text-start text-sm text-bad transition hover:bg-bad/10"
-                  >
-                    تسجيل الخروج
-                  </button>
+                  <div className="mt-1 space-y-0.5">
+                    {appLinks.map((link) => (
+                      <Link
+                        key={link.to}
+                        to={link.to}
+                        role="menuitem"
+                        onClick={() => setMenu(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition hover:bg-surface2"
+                      >
+                        <span className="text-muted">{link.icon}</span>
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+
+                  <div className="mt-1 border-t border-line/70 pt-1">
+                    <button
+                      role="menuitem"
+                      onClick={logout}
+                      className="block w-full rounded-xl px-3 py-2 text-start text-sm text-bad transition hover:bg-bad/10"
+                    >
+                      تسجيل الخروج
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -211,7 +267,7 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
             onClick={() => setOpen(!open)}
             aria-label="القائمة"
             aria-expanded={open}
-            className="grid h-9 w-9 place-items-center rounded-xl border border-line text-muted transition hover:border-accent hover:text-accent md:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line text-muted transition hover:border-accent hover:text-accent md:hidden"
           >
             <svg
               width="18"
@@ -261,16 +317,24 @@ export default function Navbar({ variant }: { variant: 'public' | 'app' }) {
               </div>
             </>
           ) : (
-            appLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                onClick={() => setOpen(false)}
-                className="block rounded-xl px-3 py-2.5 text-sm transition hover:bg-surface2"
-              >
-                {link.label}
-              </NavLink>
-            ))
+            appLinks.map((link) => {
+              const active = isActive(link.match)
+
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                    active ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-surface2 hover:text-ink'
+                  }`}
+                >
+                  {link.icon}
+                  {link.label}
+                </Link>
+              )
+            })
           )}
         </div>
       )}

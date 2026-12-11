@@ -1,31 +1,33 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import AppShell from '../components/AppShell'
-import ConceptCard from '../components/ConceptCard'
-import LectureReader from '../components/LectureReader'
+import Constellation from '../components/Constellation'
+import LectureBook from '../components/LectureBook'
 import QuizPanel from '../components/QuizPanel'
 import { Alert, Button } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import type { LectureDetail, Mastery } from '../lib/types'
-import Constellation from '../components/Constellation'
+import StatePanel from '../components/StatePanel'
+import { linkButton } from '../components/ui'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 export default function LecturePage() {
   const { lectureId } = useParams()
+  const [searchParams] = useSearchParams()
   const [lecture, setLecture] = useState<LectureDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState('')
   const [reprocessing, setReprocessing] = useState(false)
-  const [hoverId, setHoverId] = useState<number | null>(null)
-  const [pinnedId, setPinnedId] = useState<number | null>(null)
-  const [readerOpen, setReaderOpen] = useState(false)
   const [mastery, setMastery] = useState<Mastery | null>(null)
-  const [params] = useSearchParams()
-  const [jumped, setJumped] = useState(false)
+  const [page, setPage] = useState(0)
+  const jumped = useRef(false)
+  useDocumentTitle(lecture?.title ?? 'المحاضرة')
 
   const load = useCallback(async () => {
     try {
       const data = await api<LectureDetail>(`/lectures/${lectureId}`)
+
       setLecture(data)
       setError('')
     } catch (err) {
@@ -40,9 +42,7 @@ export default function LecturePage() {
     load()
   }, [load])
 
-
-
-    // الفهم لكل مفهوم يغذّي لوحة الاختبار والكوكبة معاً
+  // الفهم لكل مفهوم يغذّي لوحة الاختبار والكوكبة والكتاب معاً
   const lectureIdNumber = lecture?.id
   const questionCount = lecture?.questions_count ?? 0
 
@@ -54,35 +54,13 @@ export default function LecturePage() {
       .catch(() => setMastery(null))
   }, [lectureIdNumber, questionCount])
 
-
-
-    // رابط ?concept=ID (من صفحة الاختبار) يثبّت المفهوم وينقلك إلى بطاقته
-  const conceptParam = Number(params.get('concept')) || null
-
-  useEffect(() => {
-    if (conceptParam === null || jumped || !lecture || lecture.status !== 'ready') {
-      return
-    }
-
-    setJumped(true)
-    setPinnedId(conceptParam)
-
-    setTimeout(() => {
-      document
-        .getElementById(`concept-${conceptParam}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }, 150)
-  }, [conceptParam, jumped, lecture])
-
   // نسأل الخادم كل 5 ثوانٍ أثناء تحليل المحاضرة أو توليد أي شرح أو بناء الاختبار
   const status = lecture?.status
   const quizBuilding =
     lecture?.quiz_status === 'pending' || lecture?.quiz_status === 'processing'
   const explaining =
     lecture?.concepts.some((c) =>
-      c.explanations.some(
-        (e) => e.status === 'pending' || e.status === 'processing',
-      ),
+      c.explanations.some((e) => e.status === 'pending' || e.status === 'processing'),
     ) ?? false
 
   useEffect(() => {
@@ -95,14 +73,19 @@ export default function LecturePage() {
     return () => clearInterval(timer)
   }, [status, explaining, quizBuilding, load])
 
-  const readerConcepts = useMemo(
-    () =>
-      lecture?.concepts.map((c) => ({ id: c.id, source_quote: c.source_quote })) ??
-      [],
-    [lecture],
-  )
+  // الرابط ?concept=ID يفتح الكتاب على صفحة ذلك المفهوم
+  const conceptParam = searchParams.get('concept')
 
-  const activeId = hoverId ?? pinnedId
+  useEffect(() => {
+    if (jumped.current || !lecture || conceptParam === null) return
+
+    const i = lecture.concepts.findIndex((c) => String(c.id) === conceptParam)
+
+    if (i >= 0) {
+      setPage(i + 1)
+      jumped.current = true
+    }
+  }, [lecture, conceptParam])
 
   const requestExplanation = async (conceptId: number, style: string) => {
     try {
@@ -114,14 +97,6 @@ export default function LecturePage() {
     } catch {
       setError('تعذّر طلب الشرح، حاول مرة أخرى.')
     }
-  }
-
-    // الضغط على نجمة يثبّت مفهومها وينقلك إلى بطاقته
-  const selectFromStar = (id: number) => {
-    setPinnedId(id)
-    document
-      .getElementById(`concept-${id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   const onReprocess = async () => {
@@ -145,25 +120,67 @@ export default function LecturePage() {
   if (loading) {
     return (
       <AppShell>
-        <p className="text-muted">جارٍ التحميل...</p>
+        <StatePanel kind="loading" title="جارٍ تحميل المحاضرة…" />
       </AppShell>
     )
   }
 
-  if (notFound || !lecture) {
+  if (notFound) {
     return (
       <AppShell>
-        <div className="grid place-items-center gap-3 py-20">
-          <p className="font-display text-xl">المحاضرة غير موجودة.</p>
-          <Link to="/dashboard" className="text-accent underline">
-            العودة إلى المقررات
-          </Link>
-        </div>
+        <StatePanel
+          kind="empty"
+          title="المحاضرة غير موجودة"
+          text="ربما حُذفت أو أن الرابط غير صحيح."
+          action={
+            <Link to="/dashboard" className={linkButton('primary')}>
+              العودة إلى مكتبتي
+            </Link>
+          }
+        />
+      </AppShell>
+    )
+  }
+
+  if (!lecture) {
+    return (
+      <AppShell>
+        <StatePanel
+          kind="error"
+          title="تعذّر تحميل المحاضرة"
+          text={error || undefined}
+          action={
+            <Button
+              onClick={() => {
+                setLoading(true)
+                load()
+              }}
+            >
+              إعادة المحاولة
+            </Button>
+          }
+        />
       </AppShell>
     )
   }
 
   const analyzing = lecture.status === 'pending' || lecture.status === 'processing'
+  const maxPage = lecture.concepts.length + 1
+  const currentPage = Math.min(page, maxPage)
+  const currentConceptId =
+    currentPage >= 1 && currentPage <= lecture.concepts.length
+      ? lecture.concepts[currentPage - 1].id
+      : null
+
+  // الضغط على نجمة يقلب الكتاب إلى صفحة مفهومها
+  const selectFromStar = (id: number) => {
+    const i = lecture.concepts.findIndex((c) => c.id === id)
+
+    if (i < 0) return
+
+    setPage(i + 1)
+    document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <AppShell>
@@ -202,9 +219,7 @@ export default function LecturePage() {
 
       {lecture.status === 'failed' && (
         <div className="glass mt-6 space-y-3 rounded-2xl p-6">
-          <p className="font-semibold text-bad">
-            تعذّر استخراج مفاهيم من هذه المحاضرة.
-          </p>
+          <p className="font-semibold text-bad">تعذّر استخراج مفاهيم من هذه المحاضرة.</p>
           <Button onClick={onReprocess} disabled={reprocessing}>
             {reprocessing ? 'جارٍ الإرسال...' : 'إعادة المحاولة'}
           </Button>
@@ -212,62 +227,28 @@ export default function LecturePage() {
       )}
 
       {lecture.status === 'ready' && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="space-y-6">
-            <QuizPanel lecture={lecture} mastery={mastery} onChange={load} />
+        <div className="mt-8 space-y-10">
+          <LectureBook
+            lecture={lecture}
+            mastery={mastery}
+            index={currentPage}
+            onIndex={setPage}
+            onRequest={requestExplanation}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div id="quiz-panel" className="scroll-mt-24">
+              <QuizPanel lecture={lecture} mastery={mastery} onChange={load} />
+            </div>
 
             <Constellation
               concepts={lecture.concepts}
               mastery={mastery}
-              activeId={activeId}
-              onHover={setHoverId}
+              activeId={currentConceptId}
+              onHover={() => {}}
               onSelect={selectFromStar}
             />
-
-            <p className="text-sm text-muted">
-              استُخرجت هذه المفاهيم بالذكاء الاصطناعي. مرّر المؤشر على أي مفهوم
-              لترى مصدره الحرفي في نص محاضرتك.
-            </p>
-
-            <ol className="space-y-4">
-              {lecture.concepts.map((concept) => (
-                <ConceptCard
-                  key={concept.id}
-                  concept={concept}
-                  active={activeId === concept.id}
-                  onHover={setHoverId}
-                  onSelect={setPinnedId}
-                  onRequest={requestExplanation}
-                />
-              ))}
-            </ol>
           </div>
-
-          <aside>
-            <Button
-              variant="ghost"
-              className="mb-3 w-full lg:hidden"
-              onClick={() => setReaderOpen(!readerOpen)}
-            >
-              {readerOpen ? 'إخفاء نص المحاضرة' : 'إظهار نص المحاضرة'}
-            </Button>
-
-            <div
-              className={`glass flex-col rounded-2xl p-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100vh-7rem)] ${
-                readerOpen ? 'flex h-[60vh]' : 'hidden'
-              }`}
-            >
-              <LectureReader
-                content={lecture.content}
-                concepts={readerConcepts}
-                activeId={activeId}
-                pinnedId={pinnedId}
-                onHover={setHoverId}
-                onSelect={setPinnedId}
-                onClear={() => setPinnedId(null)}
-              />
-            </div>
-          </aside>
         </div>
       )}
     </AppShell>

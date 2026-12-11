@@ -3,7 +3,12 @@ export interface Course {
   title: string
   description: string | null
   created_at: string
-lectures_count?: number
+  lectures_count?: number
+
+  ready_count?: number
+  due_count?: number
+  mastery?: number | null
+  ring?: { value: number | null; due: boolean }[]
 }
 
 export interface LectureSummary {
