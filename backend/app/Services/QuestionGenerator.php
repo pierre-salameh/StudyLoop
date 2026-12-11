@@ -21,6 +21,19 @@ class QuestionGenerator
     // العبارة الخاطئة يجب أن تبقى قريبة من الجملة الأصلية (تغيير معلومة واحدة)
     private const FALSE_MIN_SIMILARITY = 0.5;
 
+        // كلمات تبدأ بها بنود التمارين والأسئلة والعناوين، وليست عبارات تقريرية (بعد توحيد الهمزات)
+    private const NON_STATEMENT_STARTS = [
+        // أفعال أمر شائعة في التمارين
+        'اشرح', 'اذكر', 'عرف', 'قارن', 'وضح', 'بين', 'ناقش', 'علل', 'استنتج', 'حلل', 'لخص',
+        'اكتب', 'اعط', 'اجب', 'حدد', 'عدد', 'فسر', 'ارسم', 'صمم', 'طبق', 'جرب', 'استخرج',
+        'اختر', 'صحح', 'ضع', 'اربط', 'تاكد', 'لاحظ', 'انظر', 'تذكر', 'فكر',
+        // أدوات استفهام
+        'ماذا', 'لماذا', 'كيف', 'هل', 'متى', 'اين',
+        // عناوين تمارين ومراجع
+        'تمرين', 'تمارين', 'سؤال', 'اسئلة', 'الاسئلة', 'واجب', 'الواجب', 'نشاط', 'انشطة',
+        'مراجع', 'المراجع', 'مصادر', 'المصادر',
+    ];
+
     private const MCQ_PROMPT = 'أنت معدّ اختبارات دقيق. ستُعطى "جملة مستهدفة" من المحاضرة. '
         . 'اكتب سؤال اختيار من متعدد واحداً يختبر المعلومة الواردة في هذه الجملة تحديداً، '
         . 'اعتماداً على فقرات المحاضرة المعطاة فقط، ولا تستخدم أي معلومة من خارجها. '
@@ -274,6 +287,61 @@ class QuestionGenerator
      * @param  list<string>  $avoid
      * @return list<string>
      */
+
+
+    /**
+     * هل الجملة عبارة تقريرية صالحة لتكون «صح/خطأ» أو هدفاً لسؤال؟
+     * نستبعد: بنود القوائم والتمارين والأسئلة والعناوين والشيفرة والجمل المبتورة.
+     */
+    public static function isStatement(string $sentence): bool
+    {
+        $text = trim($sentence);
+
+        // جملة مبتورة (...) أو تنتهي بنقطتين أو شرطة، فهي مقدمة لشيء آخر
+        if ($text === '' || preg_match('/\.{3,}|…|[:：\-–—]\s*$/u', $text) === 1) {
+            return false;
+        }
+
+        // سؤال
+        if (preg_match('/[?؟]\s*$/u', $text) === 1) {
+            return false;
+        }
+
+        // بند في قائمة: «4- ...» أو «1) ...» أو «أ- ...» أو «• ...»
+        if (preg_match(
+            '/^\s*(?:(?:[\d٠-٩]+|[A-Za-z]|[أ-ي])\s*[-–—.):](?![\d٠-٩])|[•▪◦●■*\-–—]\s+)/u',
+            $text,
+        ) === 1) {
+            return false;
+        }
+
+        // شيفرة برمجية
+        if (preg_match('/[{}=;<>]/u', $text) === 1) {
+            return false;
+        }
+
+        if (count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY)) < 5) {
+            return false;
+        }
+
+        // أغلب المحارف حروف، وإلا فهو رموز أو أرقام
+        $compact = preg_replace('/\s+/u', '', $text);
+        $letters = preg_match_all('/[\p{L}\p{M}]/u', $compact);
+
+        if ($compact === '' || $letters / mb_strlen($compact) < 0.7) {
+            return false;
+        }
+
+        // أفعال الأمر وأدوات الاستفهام وعناوين التمارين في أول الجملة
+        $plain = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $text);
+        $plain = str_replace(['أ', 'إ', 'آ'], 'ا', $plain);
+        $plain = preg_replace('/^[\s«»"\'(\[]+/u', '', $plain);
+        $first = (string) (preg_split('/\s+/u', $plain, 2)[0] ?? '');
+        $first = preg_replace('/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/u', '', $first);
+
+        return ! in_array(mb_strtolower($first), self::NON_STATEMENT_STARTS, true);
+    }
+
     private function candidateSentences(string $source, array $avoid): array
     {
         $sentences = preg_split('/(?<=[.!؟?])\s+|\R+/u', trim($source), -1, PREG_SPLIT_NO_EMPTY);
@@ -284,6 +352,10 @@ class QuestionGenerator
             $length = mb_strlen($sentence);
 
             if ($length < 35 || $length > 220) {
+                continue;
+            }
+
+            if (! self::isStatement($sentence)) {
                 continue;
             }
 
