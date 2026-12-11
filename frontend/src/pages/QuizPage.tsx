@@ -450,7 +450,7 @@ function QuizSession({ attemptId }: { attemptId: string | undefined }) {
           <h1 dir="auto" className="font-display text-2xl leading-relaxed">
             {current.type === 'tf' && (
               <span className="mb-1 block font-sans text-sm text-muted">
-                هل العبارة التالية صحيحة؟
+               هل العبارة التالية صحيحة وفق المحاضرة؟
               </span>
             )}
             <RichText text={current.prompt} />

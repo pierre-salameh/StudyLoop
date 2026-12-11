@@ -270,6 +270,27 @@ class QuestionGenerator
                     continue;
                 }
 
+                                // الدليل المعروض للطالب هو الجملة المستهدفة، فيجب أن تدعم وحدها الإجابة الصحيحة
+                $t2 = microtime(true);
+                $supported = $this->checker->correctOptions(
+                    $sentence,
+                    $draft['question'],
+                    array_values($draft['options']),
+                );
+                $supportTime = microtime(true) - $t2;
+
+                if (empty($supported[$draft['correct_index']])) {
+                    $log[] = sprintf(
+                        'المحاولة %d: رُفض السؤال (الجملة المعروضة كدليل لا تدعم الإجابة) [تدقيق إضافي %.0fs]',
+                        $attempt,
+                        $supportTime,
+                    );
+                    $log[] = '    الجملة المستهدفة: ' . $sentence;
+                    $log[] = '    ' . $this->describe($draft);
+
+                    continue;
+                }
+
                 $log[] = sprintf('المحاولة %d: مقبول [توليد %.0fs، تدقيق %.0fs]', $attempt, $generationTime, $checkTime);
 
                 return ['question' => $this->finalizeMcq($draft, $sentence), 'log' => $log];
@@ -290,12 +311,21 @@ class QuestionGenerator
 
 
     /**
+     * يقصّ ما يسبق الجملة من علامات ترقيم وتشكيلة منفصلة (أثر الـPDF).
+     * الناتج جزء حرفي من الأصل، فيبقى الدليل منسوخاً بالحرف.
+     */
+    private static function cleanSentence(string $sentence): string
+    {
+        return trim((string) preg_replace('/^[\s\p{P}\p{S}\p{M}]+/u', '', $sentence));
+    }
+
+    /**
      * هل الجملة عبارة تقريرية صالحة لتكون «صح/خطأ» أو هدفاً لسؤال؟
-     * نستبعد: بنود القوائم والتمارين والأسئلة والعناوين والشيفرة والجمل المبتورة.
+     * نستبعد: بنود القوائم والتمارين والأسئلة والعناوين والشيفرة والشظايا والجمل المبتورة.
      */
     public static function isStatement(string $sentence): bool
     {
-        $text = trim($sentence);
+        $text = self::cleanSentence($sentence);
 
         // جملة مبتورة (...) أو تنتهي بنقطتين أو شرطة، فهي مقدمة لشيء آخر
         if ($text === '' || preg_match('/\.{3,}|…|[:：\-–—]\s*$/u', $text) === 1) {
@@ -307,11 +337,8 @@ class QuestionGenerator
             return false;
         }
 
-        // بند في قائمة: «4- ...» أو «1) ...» أو «أ- ...» أو «• ...»
-        if (preg_match(
-            '/^\s*(?:(?:[\d٠-٩]+|[A-Za-z]|[أ-ي])\s*[-–—.):](?![\d٠-٩])|[•▪◦●■*\-–—]\s+)/u',
-            $text,
-        ) === 1) {
+        // بند مرقّم: «4- ...» أو «1) ...» أو «أ- ...»
+        if (preg_match('/^\s*(?:[\d٠-٩]+|[A-Za-z]|[أ-ي])\s*[-–—.):](?![\d٠-٩])/u', $text) === 1) {
             return false;
         }
 
@@ -320,7 +347,19 @@ class QuestionGenerator
             return false;
         }
 
-        if (count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY)) < 5) {
+        $words = preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+
+        if (count($words) < 5) {
+            return false;
+        }
+
+        // رموز منفصلة كثيرة (مثل «)» و«≥» و«.») تدل على شظية من جدول أو معادلة أو نص مشوّه
+        $stray = count(array_filter(
+            $words,
+            fn (string $word) => preg_match('/[\p{L}\p{N}]/u', $word) !== 1,
+        ));
+
+        if ($stray >= 2) {
             return false;
         }
 
@@ -335,7 +374,6 @@ class QuestionGenerator
         // أفعال الأمر وأدوات الاستفهام وعناوين التمارين في أول الجملة
         $plain = preg_replace('/[\x{064B}-\x{065F}\x{0670}\x{0640}]/u', '', $text);
         $plain = str_replace(['أ', 'إ', 'آ'], 'ا', $plain);
-        $plain = preg_replace('/^[\s«»"\'(\[]+/u', '', $plain);
         $first = (string) (preg_split('/\s+/u', $plain, 2)[0] ?? '');
         $first = preg_replace('/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/u', '', $first);
 
@@ -354,6 +392,9 @@ class QuestionGenerator
             if ($length < 35 || $length > 220) {
                 continue;
             }
+
+         // نقصّ بقايا الـPDF من أول الجملة، والناتج جزء حرفي من الأصل
+            $sentence = self::cleanSentence($sentence);
 
             if (! self::isStatement($sentence)) {
                 continue;

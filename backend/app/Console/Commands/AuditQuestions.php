@@ -39,7 +39,7 @@ class AuditQuestions extends Command
             ])->all(),
         );
 
-        $this->warn("وُجد {$bad->count()} سؤالاً معيباً من أصل {$total}.");
+          $this->warn("الأسئلة المعيبة: {$bad->count()} من أصل {$total}.");
 
         if (! $this->option('fix')) {
             $this->line('شغّل الأمر مع --fix لاستبعادها.');

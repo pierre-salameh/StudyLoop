@@ -150,6 +150,16 @@ function readPage(items: RawItem[]): string {
 
   return paragraphs.join('\n').replace(/[ \t]+/g, ' ')
 }
+// بعض ملفات PDF العربية تستعمل حروفاً فارسية أو أردية بدل نظيراتها العربية.
+// نوحّدها ليفهمها النموذج ويطابقها فحص الاقتباس. وتُزال المسافة التي تسبق تشكيلة منفصلة.
+const LETTER_VARIANTS: Record<string, string> = { 'ھ': 'ه', 'ہ': 'ه', 'ە': 'ه', 'ک': 'ك' }
+
+const unifyArabicLetters = (text: string) =>
+  text
+    .replace(/[ھہەک]/g, (ch) => LETTER_VARIANTS[ch] ?? ch)
+    .replace(/ۃ/g, 'ة')
+    .replace(/ی(?=\p{L})/gu, 'ي')
+    .replace(/\s+([\u064B-\u0652])/g, '$1')
 
 export async function extractPdf(
   file: File,
@@ -165,7 +175,7 @@ export async function extractPdf(
     const items = (content.items as unknown[]).filter(isRawItem)
 
     // NFKC يحوّل أشكال الحروف العربية الموصولة (Presentation Forms) إلى الحروف الأصلية
-    pages.push({ page: n, text: readPage(items).normalize('NFKC') })
+    pages.push({ page: n, text: unifyArabicLetters(readPage(items).normalize('NFKC')) })
     onProgress?.(n, pdf.numPages)
   }
 
