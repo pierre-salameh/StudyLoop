@@ -588,7 +588,7 @@ html {
 .volume-ribbon {
   position: absolute;
   top: -9px;
-  right: 34px;
+  left: calc(50% - 21px);
   z-index: 2;
   display: grid;
   width: 26px;

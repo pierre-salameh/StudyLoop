@@ -28,7 +28,8 @@ export default function Dashboard() {
 
     if (!el) return
 
-    const update = () => setColumns(Math.max(1, Math.floor(el.clientWidth / 170)))
+      const update = () =>
+      setColumns(Math.max(1, getComputedStyle(el).gridTemplateColumns.split(' ').length))
 
     update()
 

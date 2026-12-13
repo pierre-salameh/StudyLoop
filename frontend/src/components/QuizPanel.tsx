@@ -160,7 +160,7 @@ export default function QuizPanel({ lecture, mastery, onChange}: Props) {
                 <span className="shrink-0 text-muted">
                   {c.mastery === null
                     ? 'لم يُختبر بعد'
-                    : `${c.mastery}% (${c.answered} إجابة)`}
+                    : `${Math.round(c.mastery)}% (${c.answered} إجابة)`}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-line/60">
