@@ -15,6 +15,7 @@ export default function NewCourse() {
   const [name, setName] = useState('')
   const [mode, setMode] = useState<'pdf' | 'text'>('pdf')
   const [text, setText] = useState('')
+    const [lectureTitle, setLectureTitle] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [createdId, setCreatedId] = useState<number | null>(null)
@@ -59,7 +60,7 @@ export default function NewCourse() {
   }
 
   const createFromText = () => {
-    create({ title: 'المحاضرة الأولى', content: text }).catch(() => {})
+    create({ title: lectureTitle.trim() || 'المحاضرة الأولى', content: text }).catch(() => {})
   }
 
   const tab = (value: 'pdf' | 'text', label: string) => (
@@ -119,6 +120,14 @@ export default function NewCourse() {
               <PdfImport onSave={(title, content) => create({ title, content })} />
             ) : (
               <div className="space-y-3">
+
+                <input
+                  value={lectureTitle}
+                  onChange={(e) => setLectureTitle(e.target.value)}
+                  maxLength={255}
+                  placeholder="عنوان المحاضرة (اختياري)"
+                  className={inputClass}
+                />
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}

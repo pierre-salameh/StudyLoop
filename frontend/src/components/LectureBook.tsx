@@ -130,6 +130,7 @@ export default function LectureBook({ lecture, mastery, index, onIndex, onReques
 
   const pages: Spread[] = concepts.map((concept, i) => {
     const passage = passages.get(concept.id) ?? []
+    const hasExplanation = concept.explanations.some((e) => e.status === 'ready')
 
     return {
       right: (
@@ -183,16 +184,18 @@ export default function LectureBook({ lecture, mastery, index, onIndex, onReques
             onPointerLeave={() => setPulse(false)}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs tracking-wide text-muted">الشرح</span>
-              <Chip>ملخص بالذكاء الاصطناعي</Chip>
+              <span className="text-xs text-muted">الشرح</span>
+              {!hasExplanation && <Chip>ملخص بالذكاء الاصطناعي</Chip>}
             </div>
 
-            <p
-              dir="auto"
-              className="rounded-xl border-s-2 border-accent/60 bg-surface2/40 px-4 py-3 leading-8 text-ink/90"
-            >
-              <RichText text={concept.summary} />
-            </p>
+            {!hasExplanation && (
+              <p
+                dir="auto"
+                className="rounded-xl border-s-2 border-accent/60 bg-surface2/40 px-4 py-3 leading-8 text-ink/90"
+              >
+                <RichText text={concept.summary} />
+              </p>
+            )}
 
             <ExplanationPanel
               key={concept.id}

@@ -356,7 +356,7 @@ function QuizSession({ attemptId }: { attemptId: string | undefined }) {
                     <span dir="auto">{row.title}</span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span className="text-muted">
-                        {row.mastery === null ? '—' : `${row.mastery}%`}
+                        {row.mastery === null ? '—' : `${Math.round(row.mastery)}%`}
                       </span>
                       {row.delta !== null && (
                         <Chip tone={row.delta > 0 ? 'good' : row.delta < 0 ? 'warn' : 'muted'}>

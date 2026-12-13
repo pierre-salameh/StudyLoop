@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/auth-context'
 import AppShell from '../components/AppShell'
@@ -18,6 +18,26 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const [error, setError] = useState('')
+
+    const shelfRef = useRef<HTMLUListElement>(null)
+  const [columns, setColumns] = useState(4)
+
+  // نعرف عدد أعمدة الرفّ الحالي لنُكمل الصف الأخير بألواح فارغة فيبدو الرفّ ممتداً
+  useEffect(() => {
+    const el = shelfRef.current
+
+    if (!el) return
+
+    const update = () => setColumns(Math.max(1, Math.floor(el.clientWidth / 170)))
+
+    update()
+
+    const observer = new ResizeObserver(update)
+
+    observer.observe(el)
+
+    return () => observer.disconnect()
+  }, [loadFailed, loading])
 
   useDocumentTitle('مكتبتي')
 
@@ -68,8 +88,11 @@ export default function Dashboard() {
     totalDue > 0
       ? `تنتظر مراجعتك ${ar(totalDue)} من المفاهيم في ${ar(dueCourses.length)} من المقررات.`
       : totalLectures > 0
-        ? 'لا شيء ينتظر مراجعتك اليوم. حلقتك مغلقة.'
+        ? 'لا شيء ينتظر مراجعتك اليوم.'
         : `${ar(courses.length)} من المقررات على رفّك. أضف محاضرة لتبدأ الحلقة.`
+
+  const slots = 1 + courses.length
+  const fillers = loading ? 0 : (columns - (slots % columns)) % columns
 
   return (
     <AppShell>
@@ -130,7 +153,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+          <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] ref={shelfRef}">
             {!loading && (
               <li className="shelf-cell rise" style={{ '--i': 0 } as CSSProperties}>
                 <div className="mx-auto w-full max-w-[190px]">
@@ -163,6 +186,12 @@ export default function Dashboard() {
                     onDelete={onDelete}
                   />
                 ))}
+
+
+            {!loading &&
+              Array.from({ length: fillers }, (_, i) => (
+                <li key={`filler-${i}`} aria-hidden="true" className="shelf-cell" />
+              ))}
           </ul>
 
           {!loading && courses.length === 0 && (

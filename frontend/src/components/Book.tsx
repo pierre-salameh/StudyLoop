@@ -203,7 +203,7 @@ export default function Book({ spreads, index, onIndex }: Props) {
 
   return (
     <section aria-label="كتاب المحاضرة">
-      <div className="book-shell" style={{ height: 'clamp(540px, 78vh, 720px)' }}>
+        <div className="book-shell" style={{ height: 'clamp(600px, 86vh, 800px)' }}>
         <div className="book-spread relative h-full">
           <div className="absolute inset-y-0 left-0 w-1/2">{spreads[leftIndex].left}</div>
           <div className="absolute inset-y-0 right-0 w-1/2">{spreads[rightIndex].right}</div>
