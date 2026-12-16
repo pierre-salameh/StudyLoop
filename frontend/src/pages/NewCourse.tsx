@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import PdfImport from '../components/PdfImport'
-import { Button, inputClass } from '../components/ui'
+import { Button, inputClass, linkButton } from '../components/ui'
 import { api } from '../lib/api'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import StatePanel from '../components/StatePanel'
+import { DEMO } from '../lib/demo'
 
 
 type Lecture = { title: string; content: string }
@@ -76,6 +78,36 @@ export default function NewCourse() {
       {label}
     </button>
   )
+
+
+    if (DEMO) {
+    return (
+      <AppShell>
+        <div className="mx-auto mt-6 max-w-2xl">
+          <StatePanel
+            kind="empty"
+            title="إنشاء المقررات غير متاح في النسخة التجريبية"
+            text="استخراج المفاهيم وتوليد الشروح والأسئلة يحتاج نماذج ذكاء اصطناعي تعمل على جهازك. جرّب المحاضرة الجاهزة في مكتبتك، أو شغّل المشروع محلياً لتضيف محاضراتك."
+            action={
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link to="/dashboard" className={linkButton('primary')}>
+                  العودة إلى مكتبتي
+                </Link>
+                <a
+                  href="https://github.com/pierre-salameh/StudyLoop"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={linkButton('ghost')}
+                >
+                  تشغيل المشروع محلياً
+                </a>
+              </div>
+            }
+          />
+        </div>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell>

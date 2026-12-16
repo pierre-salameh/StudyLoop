@@ -7,6 +7,8 @@ import Navbar from '../components/Navbar'
 import Reveal from '../components/Reveal'
 import { Chip, linkButton } from '../components/ui'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import DemoBanner from '../components/DemoBanner'
+
 
 
 const heroRing: RingSegment[] = [
@@ -84,6 +86,12 @@ const features = [
 ]
 
 const faq = [
+
+  {
+    q: 'هل هذه النسخة المنشورة هي التطبيق الكامل؟',
+    a: 'لا، هذه نسخة تجريبية ثابتة تعمل داخل متصفحك على محتوى مولَّد سلفاً من النظام الحقيقي (محاضرة عن REST): تتصفح الكتاب وتختبر نفسك وتراجع. أما استخراج المفاهيم وتوليد الشروح والأسئلة فيحتاج نماذج ذكاء اصطناعي تعمل على جهازك، ولذلك هو غير متاح هنا. الكود الكامل وتعليمات التشغيل على GitHub.',
+  },
+
   {
     q: 'هل تُرسل محاضراتي إلى الإنترنت؟',
     a: 'لا. تعمل نماذج التحليل على جهازك عبر Ollama، ويُقرأ ملف PDF داخل متصفحك فلا يُرفع منه إلا النص إلى خادمك المحلي.',
@@ -119,6 +127,8 @@ export default function Landing() {
       <a href="#main" className="skip-link">
         انتقل إلى المحتوى
       </a>
+
+      <DemoBanner />
       <Navbar variant="public" />
       <main id="main" tabIndex={-1} className="outline-none">
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Navbar from './Navbar'
+import DemoBanner from './DemoBanner'
 
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -7,6 +8,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         انتقل إلى المحتوى
       </a>
+      <DemoBanner />
 
       <Navbar variant="app" />
 
