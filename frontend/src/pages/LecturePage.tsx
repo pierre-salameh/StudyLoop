@@ -94,8 +94,8 @@ export default function LecturePage() {
         body: JSON.stringify({ style }),
       })
       await load()
-    } catch {
-      setError('تعذّر طلب الشرح، حاول مرة أخرى.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر طلب الشرح، حاول مرة أخرى.')
     }
   }
 

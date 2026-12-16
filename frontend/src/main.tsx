@@ -11,8 +11,13 @@ import './index.css'
 import App from './App.tsx'
 import AuthProvider from './auth/AuthProvider'
 import { applyTheme, getTheme } from './lib/theme'
+import { DEMO } from './lib/demo'
+import { getToken, setToken } from './lib/api'
 
 applyTheme(getTheme())
+
+// النسخة التجريبية: الزائر داخل التطبيق مباشرة بلا تسجيل
+if (DEMO && !getToken()) setToken('demo')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

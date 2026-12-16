@@ -1,3 +1,8 @@
+import { DEMO } from './demo'
+import { ApiError } from './errors'
+
+export { ApiError }
+
 const TOKEN_KEY = 'studyloop_token'
 
 export const UNAUTHORIZED_EVENT = 'studyloop:unauthorized'
@@ -5,17 +10,6 @@ export const UNAUTHORIZED_EVENT = 'studyloop:unauthorized'
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
-
-export class ApiError extends Error {
-  status: number
-  errors: Record<string, string[]>
-
-  constructor(status: number, message: string, errors: Record<string, string[]> = {}) {
-    super(message)
-    this.status = status
-    this.errors = errors
-  }
-}
 
 // رسائل عربية واضحة بدل رسائل Laravel الإنجليزية الافتراضية
 const fallbackMessage = (status: number) => {
@@ -30,6 +24,13 @@ const fallbackMessage = (status: number) => {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // النسخة التجريبية: لا خادم، والمحوّل يخدم المحتوى المصدَّر من المتصفح نفسه
+  if (DEMO) {
+    const { demoApi } = await import('../demo/demoApi')
+
+    return demoApi<T>(path, options)
+  }
+
   const token = getToken()
   const isAuthCall = path === '/login' || path === '/register'
 
