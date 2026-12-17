@@ -704,3 +704,15 @@ summary:focus-visible,
 .skip-link:focus {
   top: 12px;
 }
+
+
+/* قفل السحب الأفقي على الهاتف: الصفحة بعرض الشاشة تماماً */
+html {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+body {
+  touch-action: pan-y pinch-zoom;
+}
